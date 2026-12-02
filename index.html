@@ -213,6 +213,24 @@
   footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--text-dim);font-size:12px}
   footer .green{color:var(--green-dim)}
 
+
+  /* cyber briefs */
+  .brief-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+  .bcard{border:1px solid var(--line);background:linear-gradient(150deg,var(--panel),#070d0f);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transition:.25s;position:relative}
+  .bcard:hover{border-color:var(--green-dim);transform:translateY(-3px)}
+  .bthumb{display:block;position:relative;aspect-ratio:16/10;background:#0a1a13;overflow:hidden;border-bottom:1px solid var(--line)}
+  .bthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+  .bcard:hover .bthumb img{transform:scale(1.04)}
+  .bbody{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .bmeta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;letter-spacing:1.5px;color:var(--green-dim);font-family:var(--disp)}
+  .bmeta .ptag{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--cyan);border:1px solid #1d4d66;background:#06222e;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .bcard h3{font-family:var(--disp);font-size:19px;line-height:1.25;color:#eafff2;letter-spacing:.3px}
+  .bcard p{color:var(--text-dim);font-size:13.5px;margin:0}
+  .bcard .chips{margin-top:auto;padding-top:4px}
+  .bcard .plinks{margin-top:6px}
+  .brief-note{margin-top:18px;color:var(--text-dim);font-size:12.5px}
+  [data-theme="light"] .bcard h3{color:#16231c}
+  @media(max-width:600px){.brief-grid{grid-template-columns:1fr}}
   .reveal{opacity:0;transform:translateY(26px);transition:.7s cubic-bezier(.2,.7,.2,1)}
   .reveal.in{opacity:1;transform:none}
 
@@ -405,6 +423,7 @@
       <nav><ul id="navlist">
         <li><a href="#skills" data-fr="Compétences" data-en="Skills">Compétences</a></li>
         <li><a href="#projects" data-fr="Projets" data-en="Projects">Projets</a></li>
+        <li><a href="#briefs" data-fr="Cyber Brief" data-en="Cyber Brief">Cyber Brief</a></li>
         <li><a href="#experience" data-fr="Expérience" data-en="Experience">Expérience</a></li>
         <li><a href="#education" data-fr="Formation" data-en="Education">Formation</a></li>
         <li><a href="#certs" data-fr="Certifs" data-en="Certs">Certifs</a></li>
@@ -672,6 +691,16 @@
     </div>
   </section>
 
+  <!-- CYBER BRIEF -->
+  <section id="briefs">
+    <div class="sec-head reveal">
+      <div class="sec-cmd"><span class="p">yasser@ensa</span>:<span class="f">~</span>$ ls -t ./cyber-brief</div>
+      <div class="sec-title" data-fr="Cyber Brief" data-en="Cyber Brief">Cyber Brief</div>
+    </div>
+    <p class="reveal" style="color:var(--text-dim);font-size:14px;max-width:760px;margin-bottom:26px" data-fr="Série LinkedIn : un événement cyber d'actualité expliqué simplement, avec un format visuel (page interactive ou carousel). Chaque brief publié apparaît ici." data-en="LinkedIn series: one current cyber event explained simply, with a visual format (interactive page or carousel). Every published brief shows up here.">Série LinkedIn : un événement cyber d'actualité expliqué simplement, avec un format visuel (page interactive ou carousel). Chaque brief publié apparaît ici.</p>
+    <div class="brief-grid" id="briefGrid"></div>
+  </section>
+
   <!-- EXPERIENCE -->
   <section id="experience">
     <div class="sec-head reveal">
@@ -916,6 +945,36 @@
   <div class="wrap"><span class="green">&lt;/&gt;</span> <span data-fr="Conçu &amp; codé par Yasser Chettour" data-en="Designed &amp; coded by Yasser Chettour">Conçu &amp; codé par Yasser Chettour</span> · © 2026 · Marrakech, <span data-fr="Maroc" data-en="Morocco">Maroc</span></div>
 </footer>
 
+<script src="briefs.js"></script>
+<script>
+/* cyber briefs render */
+(function(){
+  var grid=document.getElementById('briefGrid'); if(!grid)return;
+  var list=(window.CYBER_BRIEFS||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+  var lang=document.documentElement.lang==='en'?'en':'fr';
+  var M={fr:['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+  function fmt(d,l){var p=d.split('-');return +p[2]+' '+M[l][+p[1]-1]+' '+p[0]}
+  grid.innerHTML=list.map(function(b,i){
+    var inter=b.type==='interactive';
+    var tag=inter?['◆ PAGE INTERACTIVE','◆ INTERACTIVE PAGE']:['▤ CAROUSEL','▤ CAROUSEL'];
+    var open=inter?['▸ Ouvrir l\'explication','▸ Open the explainer']:['▸ Ouvrir le carousel (PDF)','▸ Open the carousel (PDF)'];
+    var post=b.post?'<a class="plink alt" href="'+esc(b.post)+'" target="_blank" rel="noopener">in <span data-fr="Voir le post" data-en="View the post">Voir le post</span></a>':'';
+    var t=b.title, s=b.summary;
+    return '<article class="bcard reveal">'+
+      '<a class="bthumb" href="'+esc(b.href)+'" target="_blank" rel="noopener" aria-label="'+esc(t.en)+'"><img src="'+esc(b.thumb)+'" alt="" loading="lazy" width="960" height="600"></a>'+
+      '<div class="bbody">'+
+        '<div class="bmeta"><span>BRIEF_'+String(list.length-i).padStart(2,'0')+' · <span data-fr="'+fmt(b.date,'fr')+'" data-en="'+fmt(b.date,'en')+'">'+fmt(b.date,lang)+'</span></span><span class="ptag" data-fr="'+tag[0]+'" data-en="'+tag[1]+'">'+tag[0]+'</span></div>'+
+        '<h3 data-fr="'+esc(t.fr)+'" data-en="'+esc(t.en)+'">'+esc(t.fr)+'</h3>'+
+        '<p data-fr="'+esc(s.fr)+'" data-en="'+esc(s.en)+'">'+esc(s.fr)+'</p>'+
+        '<div class="chips">'+b.tags.map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+'</div>'+
+        '<div class="plinks"><a class="plink" href="'+esc(b.href)+'" target="_blank" rel="noopener"><span data-fr="'+open[0]+'" data-en="'+open[1]+'">'+open[0]+'</span></a>'+post+'</div>'+
+      '</div></article>';
+  }).join('');
+  if(window.IntersectionObserver&&typeof io!=='undefined'){/* io defined later: observe after load */}
+  window.addEventListener('load',function(){grid.querySelectorAll('.reveal').forEach(function(e){if(typeof io!=='undefined')io.observe(e);else e.classList.add('in')})});
+})();
+</script>
 <script>
 /* boot sequence */
 (function(){
