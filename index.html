@@ -959,7 +959,8 @@
     var inter=b.type==='interactive';
     var tag=inter?['◆ PAGE INTERACTIVE','◆ INTERACTIVE PAGE']:['▤ CAROUSEL','▤ CAROUSEL'];
     var open=inter?['▸ Ouvrir l\'explication','▸ Open the explainer']:['▸ Ouvrir le carousel (PDF)','▸ Open the carousel (PDF)'];
-    var post=b.post?'<a class="plink alt" href="'+esc(b.post)+'" target="_blank" rel="noopener">in <span data-fr="Voir le post" data-en="View the post">Voir le post</span></a>':'';
+    var LI='https://www.linkedin.com/in/yasser-chettour-25b7aa292/recent-activity/all/';
+    var post='<a class="plink alt" href="'+esc(b.post||LI)+'" target="_blank" rel="noopener">in <span data-fr="'+(b.post?'Voir le post LinkedIn':'Voir sur LinkedIn')+'" data-en="'+(b.post?'View the LinkedIn post':'View on LinkedIn')+'">'+(b.post?'Voir le post LinkedIn':'Voir sur LinkedIn')+'</span></a>';
     var t=b.title, s=b.summary;
     return '<article class="bcard reveal">'+
       '<a class="bthumb" href="'+esc(b.href)+'" target="_blank" rel="noopener" aria-label="'+esc(t.en)+'"><img src="'+esc(b.thumb)+'" alt="" loading="lazy" width="960" height="600"></a>'+
