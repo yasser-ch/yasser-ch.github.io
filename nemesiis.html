@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NemesIIS (CVE-2026-142748) · Cyber brief</title>
+<meta name="claude:search" content="Interactive single-screen explainer of the NemesIIS vulnerability (CVE-2026-142748) in classic ASP.NET on IIS. Animated request scene with unpatched and patched endings, a simplified code walkthrough, illustrative IIS log lines for SOC analysts, a version checker, three remediation actions and a dated timeline. Light and dark themes, five tabs. Also known as a cyber brief or security advisory explainer.">
+<meta name="description" content="Cyber brief: NemesIIS, one request to code execution on IIS, and why patching alone does not remove attackers who stole the ASP.NET machine keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --surface2:#eef0ed; --ink:#0d1210; --ink2:#46504a; --line:#d8ddd8;
+  --ok:#0a8f4e; --ok-bg:#e1f5ea; --danger:#d3302f; --danger-bg:#fbe5e4; --warn:#a86a00; --warn-bg:#fdf1d8;
+  --accent:#0d1210; --on-accent:#ffffff; --shadow:0 1px 2px rgba(13,18,16,.06),0 8px 24px rgba(13,18,16,.06);
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:14px;
+}
+:root[data-theme="dark"]{
+  --bg:#0b0f0d; --surface:#131917; --surface2:#1b231f; --ink:#eef2ef; --ink2:#9aa7a0; --line:#27312c;
+  --ok:#3ddc84; --ok-bg:#10301f; --danger:#ff5d5b; --danger-bg:#381617; --warn:#f0b341; --warn-bg:#332507;
+  --accent:#eef2ef; --on-accent:#0b0f0d; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+a{color:inherit}
+.app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;max-width:980px;margin:0 auto;padding:0 14px;min-width:0}
+header{display:flex;align-items:center;gap:10px;padding:10px 0 6px;min-width:0}
+.brand{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
+.brand b{color:var(--ink);font-weight:500}
+header h1{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;height:34px;padding:0 12px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+main{position:relative;min-height:0;min-width:0}
+.panel{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:6px 0 14px;display:none;min-width:0}
+.panel.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lede{font-family:var(--f-display);font-size:19px;line-height:1.25;font-weight:500;margin:4px 0 10px;letter-spacing:-.005em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 9px;text-decoration:none;white-space:nowrap}
+.chip.danger{background:var(--danger-bg);border-color:transparent;color:var(--danger)}
+.chip.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);min-width:0}
+.seg{display:inline-flex;background:var(--surface2);border-radius:999px;padding:3px;gap:2px;margin-bottom:10px;max-width:100%;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:500;color:var(--ink2)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2>*{min-width:0}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+/* scene */
+.scene{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:34px 0 8px}
+.node{border:1.5px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;background:var(--surface2);transition:.3s;min-width:0}
+.node small{display:block;font-family:var(--f-mono);font-size:10px;color:var(--ink2);overflow-wrap:anywhere}
+.node strong{display:block;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+.node.cur{border-color:var(--ink);background:var(--surface)}
+.node.bad{border-color:var(--danger);background:var(--danger-bg)}
+.node.good{border-color:var(--ok);background:var(--ok-bg)}
+.packet{position:absolute;top:6px;left:0;width:22px;height:22px;border-radius:50%;background:var(--danger);transform:translateX(-50%);transition:left .6s cubic-bezier(.5,0,.2,1),background .3s;display:grid;place-items:center;color:#fff;font-size:11px;font-family:var(--f-mono)}
+.packet.ok{background:var(--ok)}
+.caption{min-height:62px;margin-top:6px}
+.caption h3{font-family:var(--f-display);font-size:16px;margin-bottom:2px}
+.caption p{color:var(--ink2)}
+.stepper{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dots{display:flex;gap:5px;flex:1;min-width:90px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line);cursor:pointer;transition:.3s}
+.dots i.on{background:var(--ink)}
+.dots i.done{background:var(--ink2)}
+.ctl{border:1px solid var(--line);background:var(--surface);border-radius:999px;height:32px;min-width:32px;padding:0 12px;cursor:pointer;font-size:12.5px}
+code,pre,.mono{font-family:var(--f-mono);font-size:12px}
+.codebox{background:var(--surface2);border-radius:10px;padding:10px;overflow-x:auto;max-width:100%}
+.codebox pre{white-space:pre;font-size:12px;line-height:1.7}
+.codebox .ln{display:block;padding:0 6px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.codebox .ln.hl{background:var(--warn-bg);color:var(--ink);box-shadow:inset 3px 0 0 var(--warn)}
+.tag{font-family:var(--f-mono);font-size:10.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block}
+.note{font-size:13px;color:var(--ink2);margin-top:8px}
+.reality{border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:0 10px 10px 0;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.reality b{display:block;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);margin-bottom:2px}
+/* logs */
+.logs{display:grid;gap:5px}
+.log{display:block;width:100%;text-align:left;border:1px solid transparent;background:var(--surface2);border-radius:8px;padding:6px 8px;cursor:pointer;font-family:var(--f-mono);font-size:11.5px;overflow-wrap:anywhere;word-break:break-all}
+.log.on{border-color:var(--ink);background:var(--surface)}
+.log em{font-style:normal;color:var(--danger)}
+.log s{text-decoration:none;color:var(--ink2)}
+.chain{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chain span{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)}
+.chain span.bad{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.chain b{color:var(--ink2);font-weight:400}
+/* check */
+.field{display:grid;gap:4px;margin-bottom:10px}
+.field label{font-size:12.5px;color:var(--ink2);font-weight:500}
+.field select,.field input{border:1px solid var(--line);background:var(--surface);border-radius:10px;height:40px;padding:0 10px;width:100%;min-width:0}
+.result{border-radius:12px;padding:10px 12px;margin-top:4px;font-size:14px}
+.result.ok{background:var(--ok-bg);color:var(--ink);border-left:4px solid var(--ok)}
+.result.bad{background:var(--danger-bg);border-left:4px solid var(--danger)}
+.result.warn{background:var(--warn-bg);border-left:4px solid var(--warn)}
+.result.idle{background:var(--surface2);color:var(--ink2)}
+.traps{list-style:none;display:grid;gap:8px}
+.traps li{display:grid;grid-template-columns:22px 1fr;gap:8px}
+.traps li i{font-style:normal;font-family:var(--f-mono);color:var(--danger);font-weight:500}
+.btn{border:0;background:var(--accent);color:var(--on-accent);border-radius:10px;height:40px;padding:0 16px;cursor:pointer;font-weight:600}
+/* actions */
+.act-list{display:grid;gap:10px}
+.act{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.act .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-family:var(--f-display);font-weight:700}
+.act h3{font-family:var(--f-display);font-size:16.5px;margin-bottom:2px}
+.act p{color:var(--ink2);font-size:14px}
+.act code{background:var(--surface2);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+/* timeline */
+.tl{list-style:none;border-left:2px solid var(--line);margin-left:6px;display:grid;gap:10px;padding-left:14px}
+.tl li{position:relative}
+.tl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.tl li.hot::before{background:var(--danger)}
+.tl time{font-family:var(--f-mono);font-size:11.5px;color:var(--ink2);display:block}
+.sources{list-style:none;display:grid;gap:4px;margin-top:6px;font-size:13px}
+.sources a{overflow-wrap:anywhere}
+/* tabbar */
+nav{position:relative;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;margin:6px 0 max(10px,env(safe-area-inset-bottom));box-shadow:var(--shadow)}
+nav button{position:relative;z-index:1;border:0;background:transparent;height:40px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink2);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+nav button.on{color:var(--on-accent)}
+.ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/5);background:var(--accent);border-radius:999px;transition:transform .3s cubic-bezier(.5,0,.2,1)}
+nav .sm{display:none}
+@media (min-width:760px){.node{padding:20px 6px}.node strong{font-size:15px}.scene{padding-top:40px}.caption h3{font-size:19px}.caption p{font-size:16px}.caption{min-height:80px}}
+@media (max-width:480px){nav .lg{display:none}nav .sm{display:inline}header h1{font-size:17px}.brand{display:none}nav button{font-size:11px}.lede{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="brand"><b>Cyber brief</b> · Dec 2026</span>
+    <h1>NemesIIS</h1>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐ <span id="themeLbl">Dark</span></button>
+  </header>
+
+  <main>
+    <!-- UNDERSTAND -->
+    <section class="panel on" id="p-explain" aria-label="Understand">
+      <p class="lede">One web request, no login: code runs on the IIS server. Then attackers go after its ASP.NET keys, and the patch doesn't change them.</p>
+      <div class="chips">
+        <a class="chip" href="https://nvd.nist.gov/vuln/detail/CVE-2026-142748" target="_blank" rel="noopener">CVE-2026-142748</a>
+        <span class="chip">CVSS 9.8</span>
+        <span class="chip danger">Exploited in the wild · CISA KEV</span>
+        <span class="chip ok">Fixed Dec 8, 2026</span>
+      </div>
+      <div class="card">
+        <div class="seg" id="sceneSeg" role="tablist">
+          <button class="on" data-s="unpatched">Unpatched</button>
+          <button data-s="patched">Patched</button>
+          <button data-s="late">Patched late</button>
+        </div>
+        <div class="scene" id="scene">
+          <div class="packet" id="packet">!</div>
+          <div class="node" data-n="0"><small>1</small><strong>Client</strong></div>
+          <div class="node" data-n="1"><small>2</small><strong>IIS</strong></div>
+          <div class="node" data-n="2"><small>3</small><strong>ASP.NET compile</strong></div>
+          <div class="node" data-n="3"><small>4</small><strong>w3wp.exe</strong></div>
+        </div>
+        <div class="caption" id="caption"><h3></h3><p></p></div>
+        <div class="stepper">
+          <button class="ctl" id="prevBtn" aria-label="Previous step">‹ Prev</button>
+          <button class="ctl" id="playBtn" aria-label="Pause">Pause</button>
+          <button class="ctl" id="nextBtn" aria-label="Next step">Next ›</button>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+      <p class="note">Classic ASP.NET on .NET Framework only. ASP.NET Core and .NET 5+ are not affected. Microsoft's fix is the Dec 8 .NET Framework update.</p>
+    </section>
+
+    <!-- DEEP -->
+    <section class="panel" id="p-deep" aria-label="Under the hood">
+      <div class="seg" id="deepSeg">
+        <button class="on" data-m="mech">Mechanism</button>
+        <button data-m="logs">In the logs</button>
+      </div>
+      <div id="deep-mech">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Request lifecycle · simplified</span>
+            <div class="dots" id="mDots" style="margin-bottom:10px"></div>
+            <div class="caption" id="mCap" style="min-height:96px"><h3></h3><p></p></div>
+            <div class="stepper">
+              <button class="ctl" id="mPrev">‹ Prev</button>
+              <button class="ctl" id="mNext">Next ›</button>
+            </div>
+          </div>
+          <div class="card">
+            <span class="tag">Pseudo-code · simplified, not real ASP.NET source</span>
+            <div class="codebox"><pre id="mCode"></pre></div>
+          </div>
+        </div>
+        <div class="reality"><b>Reality check</b>The advisory confirms code injection, no login, one request. The three-flaw breakdown comes from published analyses (BleepingComputer, Field Effect, Picus); Searchlight's full technical write-up was still pending when this was written.</div>
+      </div>
+
+      <div id="deep-logs" hidden>
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Illustrative IIS W3C log · shortened, not a working request</span>
+            <div class="logs" id="logList"></div>
+            <p class="note" id="logNote" style="min-height:64px"></p>
+          </div>
+          <div class="card">
+            <span class="tag">Endpoint view · what the SOC sees on the host</span>
+            <div class="chain"><span>w3wp.exe</span><b>→</b><span>vbc.exe / csc.exe</span><b>→</b><span class="bad">cmd.exe / powershell.exe</span></div>
+            <p class="note" style="margin-top:2px">Compiler, then a shell, within about 2 seconds. Acronis calls this the most reliable endpoint detection, because attackers can change the text markers in their commands but not this sequence.</p>
+            <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+            <span class="tag">Don't trust the status code</span>
+            <p style="font-size:14px">In one Huntress log, 66 of 128 exploit requests returned <code>500</code> and 47 returned <code>200</code>. A <code>404</code> or <code>400</code> on a crafted path does not prove a server is patched.</p>
+          </div>
+        </div>
+        <div class="reality"><b>Reality check</b>Some activity leaves no process at all: reading the machine keys happens inside w3wp.exe, so process telemetry stays silent (Acronis). Log hunting and process hunting work together. Some artifacts depend on the build.</div>
+      </div>
+    </section>
+
+    <!-- CHECK -->
+    <section class="panel" id="p-check" aria-label="Is my server fixed?">
+      <div class="grid2">
+        <div class="card">
+          <span class="tag">Version checker · runs in your browser, sends nothing</span>
+          <div class="field">
+            <label for="branch">Framework branch</label>
+            <select id="branch"></select>
+          </div>
+          <div class="field" id="verField">
+            <label for="ver">System.Web.dll file version</label>
+            <input id="ver" inputmode="decimal" placeholder="e.g. 4.8.9366.0" autocomplete="off" spellcheck="false">
+          </div>
+          <button class="btn" id="chkBtn">Check</button>
+          <div class="result idle" id="chkOut" style="margin-top:10px">Pick a branch and paste the file version.</div>
+          <p class="note">Read it with PowerShell:<br><code>(Get-Item "$env:windir\Microsoft.NET\Framework64\v4.0.30319\System.Web.dll").VersionInfo.FileVersion</code></p>
+        </div>
+        <div class="card">
+          <span class="tag">Traps</span>
+          <ul class="traps">
+            <li><i>1</i><span><b>Restart.</b> The update replaces files that are in use. Restart the server, then check again.</span></li>
+            <li><i>2</i><span><b>Patched is not clean.</b> The update does not change the machine keys. If attackers already took them, they still work.</span></li>
+            <li><i>3</i><span><b>Server 2012 / 2012 R2.</b> Microsoft lists no update. Searchlight and Censys report them as vulnerable, so treat them as exposed: restrict access, and disable legacy path handling as Microsoft suggests as a stopgap.</span></li>
+            <li><i>4</i><span><b>Other copies.</b> Build servers, test boxes and products that embed the same pipeline need the same update.</span></li>
+          </ul>
+          <p class="note">Fixed builds below come from MSRC data as relayed by CVE aggregators (cve.now, cve-security.com). Confirm against the <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748" target="_blank" rel="noopener">MSRC advisory</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TODO -->
+    <section class="panel" id="p-todo" aria-label="What to do">
+      <div class="card">
+        <div class="act-list">
+          <div class="act"><div class="n">1</div><div><h3>Patch, then restart</h3><p>Install the Dec 8 .NET Framework update for your branch, restart the server and re-check the version. Not an option (2012 / 2012 R2)? Restrict who can reach the server.</p></div></div>
+          <div class="act"><div class="n">2</div><div><h3>Rotate the machine keys and other secrets</h3><p>Microsoft: replace machine keys if compromise is suspected, since patching alone does not remove access gained with stolen keys. Unit 42 recommends rotating them. Also rotate connection strings and tokens stored on the server.</p></div></div>
+          <div class="act"><div class="n">3</div><div><h3>Hunt backwards</h3><p>Search IIS logs and process telemetry for the patterns in <i>Under the hood</i>. Start from Dec 8, 2026, since the first attempts were reported at 23:22 UTC that day.</p></div></div>
+        </div>
+      </div>
+      <div class="reality"><b>Reality check</b>Not every exposed server was breached. Early confirmed commands were reconnaissance only (Huntress). But hosts that were exposed and unpatched during those first days are worth treating as possibly compromised.</div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="panel" id="p-time" aria-label="Timeline and sources">
+      <div class="card">
+        <ol class="tl">
+          <li><time>Dec 2, 2026</time>Searchlight Cyber and OpenAI report the flaw to Microsoft.</li>
+          <li><time>Dec 8</time>Microsoft ships the .NET Framework fix on Patch Tuesday.</li>
+          <li class="hot"><time>Dec 8 · 23:22 UTC</time>First exploitation attempts reported, from commercial scanners (Arctic Wolf).</li>
+          <li class="hot"><time>Dec 9</time>Broad exploitation starts after a public proof of concept; Huntress sees commands run on servers.</li>
+          <li class="hot"><time>By Dec 10</time>CISA lists it in KEV. Microsoft marks it exploited. A separate out-of-band fix ships for CVE-2026-105519.</li>
+          <li><time>Dec 11</time>Microsoft reports the ARTEX framework hunting for machine keys on compromised servers.</li>
+          <li><time>Dec 12</time>CISA deadline passes. Huntress counts at least 3,395 servers in about 3,066 organizations in its own telemetry.</li>
+        </ol>
+      </div>
+      <div class="reality"><b>Reality check</b>Huntress numbers are its own customers, not the whole internet. Microsoft did not say whether ARTEX's key searches succeeded. The link between NemesIIS and CVE-2026-105519 is disputed (Talos: related; Huntress: no evidence). Whether Server 2012 is vulnerable is disputed too.</div>
+      <div class="card" style="margin-top:10px">
+        <span class="tag">Sources</span>
+        <ul class="sources">
+          <li><a href="https://www.slcyber.io/research/nemesiis" target="_blank" rel="noopener">Searchlight Cyber · NemesIIS</a></li>
+          <li><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748" target="_blank" rel="noopener">Microsoft MSRC · CVE-2026-142748</a></li>
+          <li><a href="https://www.cisa.gov/news-events/alerts/2026/12/10/critical-vulnerabilities-impacting-aspnet-and-net-framework-require-immediate-patching" target="_blank" rel="noopener">CISA alert (Dec 10)</a></li>
+          <li><a href="https://huntress.com/blog/nemesiis-exploitation-iis-aspnet" target="_blank" rel="noopener">Huntress · exploitation and hunting</a></li>
+          <li><a href="https://www.acronis.com/en/tru/posts/nemesiis-48-hours-in-who-is-exploiting-cve-2026-142748-and-what-they-want/" target="_blank" rel="noopener">Acronis TRU · 48 hours in</a></li>
+          <li><a href="https://thehackernews.com/2026/12/nemesiis-hackers-use-artex-ai-to-hunt.html" target="_blank" rel="noopener">The Hacker News · ARTEX and machine keys</a></li>
+          <li><a href="https://darkreading.com/vulnerabilities-threats/nemesiis-exploitation-surges-attackers-asp-net-keys" target="_blank" rel="noopener">Dark Reading · exploitation surges</a></li>
+          <li><a href="https://www.bleepingcomputer.com/news/security/critical-nemesiis-microsoft-flaw-now-widely-exploited-in-attacks/" target="_blank" rel="noopener">BleepingComputer · widely exploited</a></li>
+        </ul>
+        <p class="note">By Yasser Chettour · <a href="https://yasser-ch.github.io" target="_blank" rel="noopener">yasser-ch.github.io</a></p>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabs" aria-label="Sections">
+    <div class="ind" id="ind"></div>
+    <button class="on" data-t="explain">Understand</button>
+    <button data-t="deep"><span class="lg">Under the hood</span><span class="sm">Inside</span></button>
+    <button data-t="check"><span class="lg">Is mine fixed?</span><span class="sm">Fixed?</span></button>
+    <button data-t="todo"><span class="lg">What to do</span><span class="sm">Act</span></button>
+    <button data-t="time">Timeline</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+  /* theme */
+  var root=document.documentElement;
+  function setTheme(t){root.setAttribute('data-theme',t);$('#themeLbl').textContent=t==='dark'?'Light':'Dark';try{localStorage.setItem('nem-theme',t)}catch(e){}}
+  var saved=null;try{saved=localStorage.getItem('nem-theme')}catch(e){}
+  setTheme(saved||'light');
+  $('#themeBtn').addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark')});
+
+  /* tabs */
+  var tabs=['explain','deep','check','todo','time'];
+  function go(id,push){
+    if(tabs.indexOf(id)<0)id='explain';
+    $$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===id)});
+    $$('main .panel').forEach(function(p){p.classList.toggle('on',p.id==='p-'+id)});
+    $('#ind').style.transform='translateX('+(tabs.indexOf(id)*100)+'%)';
+    if(push!==false){try{history.replaceState(null,'','#'+id)}catch(e){location.hash=id}}
+    if(id!=='explain')pause();else if(playing)start();
+  }
+  $$('#tabs button').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.t)})});
+  window.addEventListener('hashchange',function(){go(location.hash.slice(1),false)});
+
+  /* ---------- Understand scene ---------- */
+  var scenes={
+    unpatched:[
+      {n:0,t:'neutral',h:'One request arrives',p:'A single HTTP GET reaches the server. No login, and no custom application is needed.'},
+      {n:1,t:'neutral',h:'IIS passes the path on',p:'IIS hands the long path to ASP.NET. Two legacy path features read it differently.'},
+      {n:2,t:'bad',h:'The path ends up in source code',p:'ASP.NET compiles pages on the fly. The attacker’s text lands in generated VB.NET code without proper escaping.'},
+      {n:3,t:'bad',h:'The code runs',p:'The compiled code runs inside the worker process, w3wp.exe, with the app pool’s rights.'},
+      {n:3,t:'bad',h:'Then the hunt for secrets',p:'Attackers ran discovery commands, then searched for machine keys, credentials and tokens.'}
+    ],
+    patched:[
+      {n:0,t:'neutral',h:'Same request arrives',p:'The attacker sends the same kind of request to a server with the Dec 8 update installed.'},
+      {n:1,t:'neutral',h:'IIS passes the path on',p:'The path reaches ASP.NET as before.'},
+      {n:2,t:'good',h:'The path is handled as data',p:'The patched code no longer lets the path turn into code. Nothing is injected.'},
+      {n:1,t:'good',h:'Request fails',p:'Nothing compiled, nothing executed. A request that fails is not proof by itself: check the file version.'}
+    ],
+    late:[
+      {n:3,t:'bad',h:'Before the patch: code runs',p:'The server was exposed and unpatched. The attacker’s code ran in w3wp.exe.'},
+      {n:3,t:'bad',h:'The machine keys are read',p:'Microsoft saw attackers searching for machine keys on compromised servers. These keys sign and encrypt ViewState and authentication data.'},
+      {n:1,t:'good',h:'You patch and restart',p:'NemesIIS is closed. But the update does not change the machine keys.'},
+      {n:3,t:'bad',h:'The attacker comes back',p:'With a stolen key, a forged signed ViewState can run code without NemesIIS (Sophos, via The Hacker News). It needs the key to have been stolen first.'},
+      {n:2,t:'good',h:'Rotate the keys',p:'New keys make forged payloads fail validation. Restart IIS after changing them.'}
+    ]
+  };
+  var cur='unpatched',idx=0,playing=true,timer=null;
+  function render(){
+    var st=scenes[cur],s=st[idx];
+    $$('#scene .node').forEach(function(nd){nd.className='node'});
+    var node=$('#scene .node[data-n="'+s.n+'"]');
+    node.classList.add(s.t==='bad'?'bad':s.t==='good'?'good':'cur');
+    var pk=$('#packet');
+    pk.style.left=((s.n+0.5)/4*100)+'%';
+    pk.className='packet'+(s.t==='good'?' ok':'');
+    pk.textContent=s.t==='good'?'✓':'!';
+    $('#caption h3').textContent=s.h;$('#caption p').textContent=s.p;
+    var d=$('#dots');d.innerHTML='';
+    st.forEach(function(_,i){var e=document.createElement('i');e.className=i===idx?'on':i<idx?'done':'';e.title='Step '+(i+1);e.addEventListener('click',function(){idx=i;render();restart()});d.appendChild(e)});
+  }
+  function next(){idx=(idx+1)%scenes[cur].length;render()}
+  function prev(){idx=(idx-1+scenes[cur].length)%scenes[cur].length;render()}
+  function start(){clearInterval(timer);if(playing)timer=setInterval(next,3600)}
+  function restart(){if(playing)start()}
+  function pause(){clearInterval(timer)}
+  function setPlay(v){playing=v;$('#playBtn').textContent=v?'Pause':'Play';$('#playBtn').setAttribute('aria-label',v?'Pause':'Play');v?start():pause()}
+  $('#playBtn').addEventListener('click',function(){setPlay(!playing)});
+  $('#nextBtn').addEventListener('click',function(){next();restart()});
+  $('#prevBtn').addEventListener('click',function(){prev();restart()});
+  $$('#sceneSeg button').forEach(function(b){b.addEventListener('click',function(){
+    $$('#sceneSeg button').forEach(function(x){x.classList.toggle('on',x===b)});
+    cur=b.dataset.s;idx=0;render();restart();
+  })});
+
+  /* ---------- Under the hood: mechanism ---------- */
+  var code=[
+    'path = request.path',
+    'if legacyPathHandling:',
+    '    path = normalizeLegacy(path)    // checks see one version',
+    'path = rewriteCookieless(path)      // rewriting changes it again',
+    'src  = generateVB(page, file=path)  // path placed in code, not escaped',
+    'assembly = compile(src)             // VB.NET compiler runs',
+    'run(assembly)                       // inside w3wp.exe'
+  ];
+  var mech=[
+    {l:[0],h:'1 · A long path arrives',p:'The request is a plain GET. Published analyses mention an unusually long path combined with Unicode characters and a cookieless-session token.'},
+    {l:[1,2],h:'2 · Legacy path handling',p:'Legacy path normalization is a backward-compatibility mode. Exposure depends on it being active (Bitdefender, citing Searchlight).'},
+    {l:[3],h:'3 · Cookieless rewrite',p:'ASP.NET rewrites session tokens out of the URL. Per Field Effect, its result differs from what the path checks saw.'},
+    {l:[4],h:'4 · Path lands in generated code',p:'The file path is written into generated VB.NET source with improper escaping (Field Effect). This is the code-injection step.'},
+    {l:[5,6],h:'5 · Compile and run',p:'ASP.NET compiles the generated source and runs it in the worker process. That is why compiler processes show up next to w3wp.exe.'}
+  ];
+  var mi=0;
+  function renderMech(){
+    var m=mech[mi];
+    $('#mCap h3').textContent=m.h;$('#mCap p').textContent=m.p;
+    var pre=$('#mCode');pre.innerHTML='';
+    code.forEach(function(t,i){var s=document.createElement('span');s.className='ln'+(m.l.indexOf(i)>=0?' hl':'');s.textContent=t;pre.appendChild(s)});
+    var d=$('#mDots');d.innerHTML='';
+    mech.forEach(function(_,i){var e=document.createElement('i');e.className=i===mi?'on':i<mi?'done':'';e.addEventListener('click',function(){mi=i;renderMech()});d.appendChild(e)});
+  }
+  $('#mNext').addEventListener('click',function(){mi=(mi+1)%mech.length;renderMech()});
+  $('#mPrev').addEventListener('click',function(){mi=(mi-1+mech.length)%mech.length;renderMech()});
+
+  /* ---------- Under the hood: logs ---------- */
+  var logs=[
+    {h:'<s>2026-12-09 07:02:11 GET</s> /<em>[…250+ characters of padding…]</em> <s>443 203.0.113.7 -</s> <em>404</em>',
+     n:'Probe. A path made only of padding, 250 to 298 characters long, is one of the shapes Huntress describes. A 404 here proves nothing.'},
+    {h:'<s>07:02:12 GET</s> /<em>(X(A))</em>/[…dot segments…]/Windows/WinSxS/<em>[…]aspnet_webadmin[…]</em>/default.aspx <s>443 203.0.113.7 -</s> <em>500</em>',
+     n:'The real attempt. A cookieless token, repeated dot segments, and a path into the WinSxS aspnet_webadmin folder (Huntress, Acronis). A 500 can still mean the command ran.'},
+    {h:'<s>07:02:12 GET</s> /[…same shape, different WinSxS build folder…]/default.aspx <s>443 203.0.113.7 -</s> <em>500</em>',
+     n:'Bursts. The same request repeated within a second with different build folder names. Acronis saw about 50 build paths tried, and only one worked on the servers it reviewed.'},
+    {h:'<s>07:02:14 POST</s> /[…]/default.aspx <s>443 203.0.113.7</s> <em>(no User-Agent)</em> <s>200</s>',
+     n:'Payload requests with no User-Agent are another pattern in Huntress’s data. A POST can run a command and a later request reads the result.'},
+    {h:'<s>07:02:16 GET</s> /[…]/<em>o_[6 chars].txt</em> <s>443 203.0.113.7 -</s> <em>200</em> <s>(small)</s>',
+     n:'Reading the output back. A GET naming a short temp output file, with a small 200 response, means the attacker is collecting command results.'}
+  ];
+  var li=0;
+  function renderLogs(){
+    var box=$('#logList');box.innerHTML='';
+    logs.forEach(function(l,i){var b=document.createElement('button');b.className='log'+(i===li?' on':'');b.innerHTML=l.h;b.addEventListener('click',function(){li=i;renderLogs()});box.appendChild(b)});
+    $('#logNote').textContent=logs[li].n;
+  }
+  $$('#deepSeg button').forEach(function(b){b.addEventListener('click',function(){
+    $$('#deepSeg button').forEach(function(x){x.classList.toggle('on',x===b)});
+    $('#deep-mech').hidden=b.dataset.m!=='mech';$('#deep-logs').hidden=b.dataset.m!=='logs';
+  })});
+
+  /* ---------- Check ---------- */
+  var branches=[
+    {k:'48',label:'.NET Framework 4.8',fixed:'4.8.4813.0',pre:'4.8'},
+    {k:'481',label:'.NET Framework 4.8.1',fixed:'4.8.9366.0',pre:'4.8'},
+    {k:'47',label:'.NET Framework 4.6.2 to 4.7.2',fixed:'4.7.4152.0',pre:'4.7'},
+    {k:'35a',label:'.NET 3.5 · Win 10 21H2+ / Server 2022, 2025',fixed:'2.0.50727.9192',pre:'2.0'},
+    {k:'35b',label:'.NET 3.5 · Win 10 1809 / Server 2019',fixed:'2.0.50727.9077',pre:'2.0'},
+    {k:'35c',label:'.NET 3.5 · Win 10 1607 / Server 2016',fixed:'2.0.50727.8990',pre:'2.0'},
+    {k:'2012',label:'Windows Server 2012 / 2012 R2',fixed:null},
+    {k:'core',label:'ASP.NET Core / .NET 5 and later',fixed:null}
+  ];
+  var sel=$('#branch');
+  branches.forEach(function(b,i){var o=document.createElement('option');o.value=i;o.textContent=b.label;sel.appendChild(o)});
+  function parse(v){var m=String(v).trim().match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)/);return m?m.slice(1,5).map(Number):null}
+  function cmp(a,b){for(var i=0;i<4;i++){if(a[i]!==b[i])return a[i]<b[i]?-1:1}return 0}
+  function out(cls,html){var o=$('#chkOut');o.className='result '+cls;o.innerHTML=html}
+  function syncField(){
+    var b=branches[sel.value];$('#verField').style.display=b.fixed?'':'none';
+    $('#ver').placeholder=b.fixed?('fixed from '+b.fixed):'';
+    if(!b.fixed)check();else out('idle','Paste the file version, then press Check.');
+  }
+  function check(){
+    var b=branches[sel.value];
+    if(b.k==='core'){out('ok','<b>Not affected by NemesIIS.</b> ASP.NET Core and .NET 5+ are out of scope. A server that hosts only Core apps still needs the Windows updates for the other December IIS issues.');return}
+    if(b.k==='2012'){out('warn','<b>No update listed by Microsoft.</b> Searchlight and Censys report these versions as vulnerable. Restrict access, rotate machine keys, and plan the upgrade.');return}
+    var v=parse($('#ver').value);
+    if(!v){out('warn','Enter the version as four numbers, for example <code>'+b.fixed+'</code>.');return}
+    var f=parse(b.fixed);
+    if(b.k==='48'&&v[2]>=8000){out('warn','That build number looks like .NET 4.8.1. Pick the 4.8.1 branch.');return}
+    if(b.pre!==v[0]+'.'+(v[0]===2?0:v[1])){out('warn','Unexpected format for this branch. Compare manually with the MSRC table.');return}
+    if(cmp(v,f)>=0){out('ok','<b>At or above the fixed build ('+b.fixed+').</b> Check that the server was restarted, and whether the machine keys were rotated if it was exposed before patching.')}
+    else{out('bad','<b>Below the fixed build ('+b.fixed+').</b> If this server runs classic ASP.NET, it is exposed. Patch, restart, rotate keys, then hunt.')}
+  }
+  sel.addEventListener('change',syncField);
+  $('#chkBtn').addEventListener('click',check);
+  $('#ver').addEventListener('keydown',function(e){if(e.key==='Enter')check()});
+  syncField();
+
+  /* init */
+  render();renderMech();renderLogs();start();
+  var h=location.hash.slice(1);go(tabs.indexOf(h)>=0?h:'explain',false);
+})();
+</script>
+</body>
+</html>

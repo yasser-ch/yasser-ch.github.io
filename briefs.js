@@ -3,6 +3,24 @@
    type : "interactive" ou "carousel" · href : page ou PDF · post : URL du post LinkedIn (optionnel) */
 window.CYBER_BRIEFS = [
   {
+    id: "nemesiis",
+    date: "2026-12-14",
+    type: "interactive",
+    thumb: "briefs/thumbs/nemesiis.jpg",
+    href: "nemesiis.html",
+    post: "",
+    title: {
+      fr: "NemesIIS : une requête, du code sur IIS, et des clés ASP.NET volées",
+      en: "NemesIIS: one request, code on IIS, and stolen ASP.NET keys"
+    },
+    summary: {
+      fr: "CVE-2026-142748 dans ASP.NET classique sur IIS : exécution de code sans authentification, exploitée dès le patch. Le correctif ne change pas les machineKey que les attaquants cherchent. Page interactive avec la vue logs IIS pour un SOC.",
+      en: "CVE-2026-142748 in classic ASP.NET on IIS: unauthenticated code execution, exploited right after the patch. The update does not change the machine keys attackers hunt for. Interactive page with an IIS log view for SOC analysts."
+    },
+    tags: ["IIS", "ASP.NET", "CVE-2026-142748", "SOC", "machineKey"]
+  },
+
+  {
     id: "pqc",
     date: "2026-12-02",
     type: "carousel",
