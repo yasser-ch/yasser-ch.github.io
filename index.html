@@ -524,7 +524,57 @@
       </div>
 
       <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_02</div><span class="ptag" data-fr="◎ DÉTECTION · ML" data-en="◎ DETECTION · ML">◎ DÉTECTION · ML</span></div>
+        <div class="ptop"><div class="pno">PROJECT_02</div><span class="ptag" data-fr="◈ CRYPTO POST-QUANTIQUE" data-en="◈ POST-QUANTUM CRYPTO">◈ CRYPTO POST-QUANTIQUE</span></div>
+        <h3 data-fr="Signatures post-quantiques pour les mises à jour OTA automobiles" data-en="Post-Quantum Signatures for Automotive OTA Updates">Signatures post-quantiques pour les mises à jour OTA automobiles</h3>
+        <div class="psub" data-fr="PFS · ENSA Marrakech · binôme avec Zakaria Aouinati · Python · Uptane/TUF" data-en="End-of-semester project · ENSA Marrakech · with Zakaria Aouinati · Python · Uptane/TUF">PFS · ENSA Marrakech · binôme avec Zakaria Aouinati · Python · Uptane/TUF</div>
+        <p data-fr="Un véhicule ne s'installe une mise à jour que si des signatures sont valides, et celles d'aujourd'hui (RSA, ECDSA, Ed25519) seraient cassées par un ordinateur quantique. Nous avons reconstruit la chaîne Uptane/TUF (2 dépôts, 4 rôles, 8 fichiers signés) avec trois schémas — Ed25519, ML-DSA-44 (FIPS 204, pré-hachage TAP 21) et un hybride — encodée en JSON et en CBOR, puis mesuré le surcoût sur 36 configurations. Un client « véhicule » est validé par 17 scénarios (13 attaques, 4 cas légitimes) et 245 tests : seule la chaîne Ed25519 accepte une fausse mise à jour face à un attaquant quantique simulé."
+           data-en="A vehicle only installs an update if its signatures are valid, and today's (RSA, ECDSA, Ed25519) would be broken by a quantum computer. We rebuilt the Uptane/TUF chain (2 repositories, 4 roles, 8 signed files) with three schemes — Ed25519, ML-DSA-44 (FIPS 204, TAP 21 pre-hashing) and a hybrid — encoded in JSON and CBOR, then measured the overhead across 36 configurations. A vehicle client is validated by 17 scenarios (13 attacks, 4 legitimate controls) and 245 tests: only the Ed25519 chain accepts a forged update against a simulated quantum attacker.">
+        </p>
+        <div class="metrics">
+          <div class="metric"><b>×7–×15</b><span data-fr="octets transmis (ML-DSA-44)" data-en="bytes sent (ML-DSA-44)">octets transmis (ML-DSA-44)</span></div>
+          <div class="metric"><b>×1,3–×1,8</b><span data-fr="temps de vérification" data-en="verification time">temps de vérification</span></div>
+          <div class="metric"><b>245</b><span data-fr="tests automatisés" data-en="automated tests">tests automatisés</span></div>
+        </div>
+        <div class="chips" style="margin-bottom:16px"><span class="chip">Python</span><span class="chip">Uptane</span><span class="chip">TUF</span><span class="chip">ML-DSA (FIPS 204)</span><span class="chip">Ed25519</span><span class="chip">CBOR</span><span class="chip">pytest</span></div>
+        <div class="plinks">
+          <a class="plink" href="https://github.com/zkrmyeyes/poste-quantum-cryptographie-" target="_blank" rel="noopener">⌥ GitHub</a>
+          <a class="plink alt" href="assets/pqc-uptane-rapport.pdf" target="_blank" rel="noopener" data-fr="▸ Rapport (PDF)" data-en="▸ Report (PDF)">▸ Rapport (PDF)</a>
+          <a class="plink mag" href="assets/pqc-uptane-presentation.pdf" target="_blank" rel="noopener" data-fr="▸ Présentation (PDF)" data-en="▸ Slides (PDF)">▸ Présentation (PDF)</a>
+        </div>
+      </div>
+
+      <div class="pcard reveal">
+        <div class="ptop"><div class="pno">PROJECT_03</div><span class="ptag" data-fr="✦ SUPPLY CHAIN" data-en="✦ SUPPLY CHAIN">✦ SUPPLY CHAIN</span></div>
+        <h3>DepthCharge — Supply Chain Attack Detector</h3>
+        <div class="psub" data-fr="Rôle : CI/CD, moteur de scoring &amp; dashboard · équipe de 4" data-en="Role: CI/CD, scoring engine &amp; dashboard · 4-member team">Rôle : CI/CD, moteur de scoring &amp; dashboard · équipe de 4</div>
+        <p data-fr="Détecteur d'attaques sur la chaîne d'approvisionnement logicielle (PyPI &amp; npm) qui inspecte chaque dépendance sur trois couches — réputation (typosquatting, OSV), analyse statique (AST, YARA, entropie) et exécution réelle dans un bac à sable Docker isolé (strace). Chaque détection est mappée sur MITRE ATT&amp;CK et agrégée en un score de risque, avec blocage automatique des pull requests à haut risque en CI/CD."
+           data-en="Software supply chain attack detector (PyPI &amp; npm) that inspects every dependency across three layers — reputation (typosquatting, OSV), static analysis (AST, YARA, entropy) and real execution in an isolated Docker sandbox (strace). Each finding is mapped to MITRE ATT&amp;CK and aggregated into a risk score, with automatic blocking of high-risk pull requests in CI/CD.">
+        </p>
+        <div class="chips" style="margin-bottom:16px"><span class="chip">Python</span><span class="chip">Docker</span><span class="chip">YARA</span><span class="chip">AST</span><span class="chip">MITRE ATT&amp;CK</span><span class="chip">GitHub Actions</span><span class="chip">Flask</span></div>
+        <div class="plinks">
+          <a class="plink alt" href="https://depth-search-landing.vercel.app" target="_blank" rel="noopener">▸ Live Demo</a>
+          <a class="plink mag" href="https://youtu.be/c4RVfo3hGC8" target="_blank" rel="noopener">▶ Vidéo</a>
+          <a class="plink" href="https://github.com/MAITO465/depthcharge" target="_blank" rel="noopener">⌥ GitHub</a>
+        </div>
+      </div>
+
+      <div class="pcard reveal">
+        <div class="ptop"><div class="pno">PROJECT_04</div><span class="ptag" data-fr="◉ ANALYSE MOBILE" data-en="◉ MOBILE ANALYSIS">◉ ANALYSE MOBILE</span></div>
+        <h3>Dynamic Behavior Profiler</h3>
+        <div class="psub" data-fr="Analyse dynamique du comportement d'applications Android" data-en="Dynamic behavior analysis of Android applications">Analyse dynamique du comportement d'applications Android</div>
+        <p data-fr="Plateforme de profilage qui instrumente une application Android à l'exécution pour observer ses appels système, accès réseau et comportements sensibles — un outil d'aide à l'analyse de malware et à l'audit de sécurité mobile."
+           data-en="Profiling platform that instruments an Android app at runtime to observe system calls, network access and sensitive behaviors — a tool for malware analysis and mobile security auditing.">
+        </p>
+        <div class="chips" style="margin-bottom:16px"><span class="chip">Android</span><span class="chip">Frida</span><span class="chip">Dynamic Analysis</span><span class="chip">Instrumentation</span></div>
+        <div class="plinks">
+          <a class="plink alt" href="https://android-behavior-analysis.vercel.app" target="_blank" rel="noopener">▸ Live Demo</a>
+          <a class="plink mag" href="https://www.youtube.com/watch?v=NQzftC-Sf8Q" target="_blank" rel="noopener">▶ Vidéo</a>
+          <a class="plink" href="https://github.com/yasser-ch/AndroidBehaviorAnalysis" target="_blank" rel="noopener">⌥ GitHub</a>
+        </div>
+      </div>
+
+      <div class="pcard reveal">
+        <div class="ptop"><div class="pno">PROJECT_05</div><span class="ptag" data-fr="◎ DÉTECTION · ML" data-en="◎ DETECTION · ML">◎ DÉTECTION · ML</span></div>
         <h3 data-fr="Détection d'URLs de Phishing &amp; Alerte Précoce" data-en="Phishing URL Detection &amp; Early Warning">Détection d'URLs de Phishing &amp; Alerte Précoce</h3>
         <div class="psub" data-fr="Stage PFA · CMRPI · Python · Flask · React" data-en="PFA internship · CMRPI · Python · Flask · React">Stage PFA · CMRPI · Python · Flask · React</div>
         <p data-fr="Système d'alerte précoce pour PME qui classe les URLs en trois couches — blacklist, whitelist de domaines de confiance, puis ensemble ML (Random Forest sur 20 features structurelles + TF-IDF/régression logistique). Il ingère le flux URLhaus en scan planifié, expose une API REST Flask et envoie des alertes e-mail aux URLs défangées, dédupliquées sur 24 h."
@@ -540,52 +590,7 @@
       </div>
 
       <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_03</div><span class="ptag" data-fr="● INFRASTRUCTURE" data-en="● INFRASTRUCTURE">● INFRASTRUCTURE</span></div>
-        <h3 data-fr="Infrastructure de Sécurité Réseau" data-en="Network Security Infrastructure">Infrastructure de Sécurité Réseau</h3>
-        <div class="psub">pfSense · Suricata · IPsec · GNS3</div>
-        <p data-fr="Conception d'une infrastructure réseau sécurisée simulée sous GNS3 : pare-feu pfSense avec DMZ Apache, segmentation VLAN 802.1Q, VPN site-à-site IPsec (IKEv2), IDS/IPS Suricata, portail captif et centralisation des logs via ELK Stack."
-           data-en="Designed a secure simulated network infrastructure in GNS3: pfSense firewall with Apache DMZ, VLAN 802.1Q segmentation, site-to-site IPsec VPN (IKEv2), Suricata IDS/IPS, captive portal and centralized logging via ELK Stack.">
-        </p>
-        <div class="chips"><span class="chip">pfSense</span><span class="chip">Suricata</span><span class="chip">IPsec IKEv2</span><span class="chip">VLAN 802.1Q</span><span class="chip">ELK Stack</span><span class="chip">GNS3</span></div>
-      </div>
-
-      <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_04</div><span class="ptag" data-fr="◈ CRYPTOGRAPHIE" data-en="◈ CRYPTOGRAPHY">◈ CRYPTOGRAPHIE</span></div>
-        <h3 data-fr="Plateforme de Services PKI" data-en="PKI Services Platform">Plateforme de Services PKI</h3>
-        <div class="psub">Django · Public Key Infrastructure</div>
-        <p data-fr="Plateforme de services cryptographiques basée sur une PKI : signature numérique et certification de documents, chiffrement/déchiffrement des données, coffre-fort sécurisé pour données sensibles, et mécanismes de hachage et d'horodatage garantissant l'intégrité."
-           data-en="Cryptographic services platform based on a PKI: digital document signing and certification, data encryption/decryption, secure vault for sensitive data, and hashing & timestamping mechanisms ensuring integrity.">
-        </p>
-        <div class="chips"><span class="chip">Django</span><span class="chip">PKI</span><span class="chip" data-fr="Signature numérique" data-en="Digital signature">Signature numérique</span><span class="chip" data-fr="Chiffrement" data-en="Encryption">Chiffrement</span><span class="chip">Timestamping</span></div>
-      </div>
-
-      <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_05</div><span class="ptag" data-fr="▲ AUTOMATISATION" data-en="▲ AUTOMATION">▲ AUTOMATISATION</span></div>
-        <h3 data-fr="Durcissement Linux Automatisé" data-en="Automated Linux Hardening">Durcissement Linux Automatisé</h3>
-        <div class="psub">Ansible · Ubuntu · Docker</div>
-        <p data-fr="Plateforme centralisée de durcissement de serveurs Linux pilotée par Ansible : node de contrôle pour gérer un parc de serveurs, playbooks standardisant les configurations de sécurité, audits automatisés, et application contrôlée et réversible du durcissement sur un environnement de test conteneurisé."
-           data-en="Centralized Linux server hardening platform driven by Ansible: control node managing a server fleet, playbooks standardizing security configurations, automated audits, and controlled, reversible hardening on a containerized test environment.">
-        </p>
-        <div class="chips"><span class="chip">Ansible</span><span class="chip">Ubuntu Server</span><span class="chip">Docker</span><span class="chip" data-fr="Audit sécurité" data-en="Security audit">Audit sécurité</span></div>
-      </div>
-
-      <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_06</div><span class="ptag" data-fr="◉ ANALYSE MOBILE" data-en="◉ MOBILE ANALYSIS">◉ ANALYSE MOBILE</span></div>
-        <h3>Dynamic Behavior Profiler</h3>
-        <div class="psub" data-fr="Analyse dynamique du comportement d'applications Android" data-en="Dynamic behavior analysis of Android applications">Analyse dynamique du comportement d'applications Android</div>
-        <p data-fr="Plateforme de profilage qui instrumente une application Android à l'exécution pour observer ses appels système, accès réseau et comportements sensibles — un outil d'aide à l'analyse de malware et à l'audit de sécurité mobile."
-           data-en="Profiling platform that instruments an Android app at runtime to observe system calls, network access and sensitive behaviors — a tool for malware analysis and mobile security auditing.">
-        </p>
-        <div class="chips" style="margin-bottom:16px"><span class="chip">Android</span><span class="chip">Frida</span><span class="chip">Dynamic Analysis</span><span class="chip">Instrumentation</span></div>
-        <div class="plinks">
-          <a class="plink alt" href="https://android-behavior-analysis.vercel.app" target="_blank" rel="noopener">▸ Live Demo</a>
-          <a class="plink mag" href="https://www.youtube.com/watch?v=NQzftC-Sf8Q" target="_blank" rel="noopener">▶ Vidéo</a>
-          <a class="plink" href="https://github.com/yasser-ch/AndroidBehaviorAnalysis" target="_blank" rel="noopener">⌥ GitHub</a>
-        </div>
-      </div>
-
-      <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_07</div><span class="ptag" data-fr="◇ WEB / BLOCKCHAIN" data-en="◇ WEB / BLOCKCHAIN">◇ WEB / BLOCKCHAIN</span></div>
+        <div class="ptop"><div class="pno">PROJECT_06</div><span class="ptag" data-fr="◇ WEB / BLOCKCHAIN" data-en="◇ WEB / BLOCKCHAIN">◇ WEB / BLOCKCHAIN</span></div>
         <h3>Blockchain WebApp — Bitcoin TestNet3</h3>
         <div class="psub">Angular 17 · Spring Boot 3 · Kafka</div>
         <p data-fr="Application web full-stack interagissant avec le réseau Bitcoin TestNet3 : génération de portefeuilles, transactions et suivi temps réel via un pipeline événementiel Kafka, sur une architecture microservices conteneurisée."
@@ -596,18 +601,33 @@
       </div>
 
       <div class="pcard reveal">
-        <div class="ptop"><div class="pno">PROJECT_08</div><span class="ptag" data-fr="✦ SUPPLY CHAIN" data-en="✦ SUPPLY CHAIN">✦ SUPPLY CHAIN</span></div>
-        <h3>DepthCharge — Supply Chain Attack Detector</h3>
-        <div class="psub" data-fr="Rôle : CI/CD, moteur de scoring &amp; dashboard · équipe de 4" data-en="Role: CI/CD, scoring engine &amp; dashboard · 4-member team">Rôle : CI/CD, moteur de scoring &amp; dashboard · équipe de 4</div>
-        <p data-fr="Détecteur d'attaques sur la chaîne d'approvisionnement logicielle (PyPI &amp; npm) qui inspecte chaque dépendance sur trois couches — réputation (typosquatting, OSV), analyse statique (AST, YARA, entropie) et exécution réelle dans un bac à sable Docker isolé (strace). Chaque détection est mappée sur MITRE ATT&amp;CK et agrégée en un score de risque, avec blocage automatique des pull requests à haut risque en CI/CD."
-           data-en="Software supply chain attack detector (PyPI &amp; npm) that inspects every dependency across three layers — reputation (typosquatting, OSV), static analysis (AST, YARA, entropy) and real execution in an isolated Docker sandbox (strace). Each finding is mapped to MITRE ATT&amp;CK and aggregated into a risk score, with automatic blocking of high-risk pull requests in CI/CD.">
+        <div class="ptop"><div class="pno">PROJECT_07</div><span class="ptag" data-fr="● INFRASTRUCTURE" data-en="● INFRASTRUCTURE">● INFRASTRUCTURE</span></div>
+        <h3 data-fr="Infrastructure de Sécurité Réseau" data-en="Network Security Infrastructure">Infrastructure de Sécurité Réseau</h3>
+        <div class="psub">pfSense · Suricata · IPsec · GNS3</div>
+        <p data-fr="Conception d'une infrastructure réseau sécurisée simulée sous GNS3 : pare-feu pfSense avec DMZ Apache, segmentation VLAN 802.1Q, VPN site-à-site IPsec (IKEv2), IDS/IPS Suricata, portail captif et centralisation des logs via ELK Stack."
+           data-en="Designed a secure simulated network infrastructure in GNS3: pfSense firewall with Apache DMZ, VLAN 802.1Q segmentation, site-to-site IPsec VPN (IKEv2), Suricata IDS/IPS, captive portal and centralized logging via ELK Stack.">
         </p>
-        <div class="chips" style="margin-bottom:16px"><span class="chip">Python</span><span class="chip">Docker</span><span class="chip">YARA</span><span class="chip">AST</span><span class="chip">MITRE ATT&amp;CK</span><span class="chip">GitHub Actions</span><span class="chip">Flask</span></div>
-        <div class="plinks">
-          <a class="plink alt" href="https://depth-search-landing.vercel.app" target="_blank" rel="noopener">▸ Live Demo</a>
-          <a class="plink mag" href="https://youtu.be/c4RVfo3hGC8" target="_blank" rel="noopener">▶ Vidéo</a>
-          <a class="plink" href="https://github.com/MAITO465/depthcharge" target="_blank" rel="noopener">⌥ GitHub</a>
-        </div>
+        <div class="chips"><span class="chip">pfSense</span><span class="chip">Suricata</span><span class="chip">IPsec IKEv2</span><span class="chip">VLAN 802.1Q</span><span class="chip">ELK Stack</span><span class="chip">GNS3</span></div>
+      </div>
+
+      <div class="pcard reveal">
+        <div class="ptop"><div class="pno">PROJECT_08</div><span class="ptag" data-fr="◈ CRYPTOGRAPHIE" data-en="◈ CRYPTOGRAPHY">◈ CRYPTOGRAPHIE</span></div>
+        <h3 data-fr="Plateforme de Services PKI" data-en="PKI Services Platform">Plateforme de Services PKI</h3>
+        <div class="psub">Django · Public Key Infrastructure</div>
+        <p data-fr="Plateforme de services cryptographiques basée sur une PKI : signature numérique et certification de documents, chiffrement/déchiffrement des données, coffre-fort sécurisé pour données sensibles, et mécanismes de hachage et d'horodatage garantissant l'intégrité."
+           data-en="Cryptographic services platform based on a PKI: digital document signing and certification, data encryption/decryption, secure vault for sensitive data, and hashing & timestamping mechanisms ensuring integrity.">
+        </p>
+        <div class="chips"><span class="chip">Django</span><span class="chip">PKI</span><span class="chip" data-fr="Signature numérique" data-en="Digital signature">Signature numérique</span><span class="chip" data-fr="Chiffrement" data-en="Encryption">Chiffrement</span><span class="chip">Timestamping</span></div>
+      </div>
+
+      <div class="pcard reveal">
+        <div class="ptop"><div class="pno">PROJECT_09</div><span class="ptag" data-fr="▲ AUTOMATISATION" data-en="▲ AUTOMATION">▲ AUTOMATISATION</span></div>
+        <h3 data-fr="Durcissement Linux Automatisé" data-en="Automated Linux Hardening">Durcissement Linux Automatisé</h3>
+        <div class="psub">Ansible · Ubuntu · Docker</div>
+        <p data-fr="Plateforme centralisée de durcissement de serveurs Linux pilotée par Ansible : node de contrôle pour gérer un parc de serveurs, playbooks standardisant les configurations de sécurité, audits automatisés, et application contrôlée et réversible du durcissement sur un environnement de test conteneurisé."
+           data-en="Centralized Linux server hardening platform driven by Ansible: control node managing a server fleet, playbooks standardizing security configurations, automated audits, and controlled, reversible hardening on a containerized test environment.">
+        </p>
+        <div class="chips"><span class="chip">Ansible</span><span class="chip">Ubuntu Server</span><span class="chip">Docker</span><span class="chip" data-fr="Audit sécurité" data-en="Security audit">Audit sécurité</span></div>
       </div>
 
     </div>
@@ -1103,7 +1123,7 @@ const CMDS={
   help:()=>print('<span class="c">available commands:</span>\n  whoami   skills   projects   certs   contact   cv\n  scan &lt;url&gt;  hack     sudo     coffee     matrix   atlas   clear'),
   whoami:()=>print('Yasser Chettour — <span class="g">Cyberdefense &amp; Embedded Telecom</span> engineering student @ ENSA Marrakech.\nBlue Team / SOC enthusiast · CTF finalist · ethical hacker.'),
   skills:()=>print('<span class="c">SOC/SIEM</span> Wazuh·Zeek·Arkime   <span class="c">Network</span> pfSense·Suricata·IPsec\n<span class="c">Forensics</span> Wireshark·Autopsy   <span class="c">Offensive</span> Nmap·Metasploit·Burp'),
-  projects:()=>print('01 Distributed SOC   02 Phishing Detection     03 Network Security Infra\n04 PKI Platform       05 Linux Hardening        06 Behavior Profiler\n07 Blockchain WebApp  08 DepthCharge       <span class="d">— supply chain attack detector</span>\n<span class="d">↑ scroll up to the projects section for details</span>'),
+  projects:()=>print('01 Distributed SOC   02 PQC OTA Signatures    03 DepthCharge\n04 Behavior Profiler  05 Phishing Detection     06 Blockchain WebApp\n07 Network Security Infra  08 PKI Platform      09 Linux Hardening\n<span class="d">02 = post-quantum Uptane · 03 = supply chain attack detector</span>\n<span class="d">↑ scroll up to the projects section for details</span>'),
   certs:()=>print('ISC2 CC (D1-5) · TryHackMe paths · MLIAEdu Mobile Security 81% · Android 91%'),
   contact:()=>print('<span class="c">✉</span> yasserchettour02@gmail.com\n<span class="c">⌥</span> github.com/yasser-ch\n<span class="c">in</span> linkedin.com/in/yasser-chettour-25b7aa292'),
   sudo:()=>print('[sudo] password for visitor: <span class="d">********</span>\n<span class="m">Nice try. 😏 Permission denied.</span>'),
