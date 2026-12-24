@@ -1,64 +1,38 @@
 /* Carte d'accès, vues de compétences, formes de projets, son, entretien, choix du CV.
    Ces panneaux restent sombres dans les deux thèmes : leurs couleurs sont fixes. */
 
-/* ---- terminal portatif : tout est placé en unités du dessin (440 x 700) ---- */
-.dv-wrap{width:100%;max-width:400px;justify-self:center}
+/* ---- YCH Zero : image calculée en 3D (assets/ych-zero.webp), écrans et boutons vivants posés dessus.
+   Tout est placé en unités de l'image (440 x 700). ---- */
+.dv-wrap{width:100%;max-width:430px;justify-self:center}
 .dv{position:relative;aspect-ratio:440/700;container-type:inline-size;isolation:isolate}
 /* chaque halo tient en entier dans la boîte : il s'éteint avant le bord, sans coupure visible */
 .dv-glow{position:absolute;inset:-18% -32%;z-index:-1;pointer-events:none;background:radial-gradient(29% 36% at 30% 40%,rgb(0 255 102 / 0.300) 0%,rgb(0 255 102 / 0.270) 15%,rgb(0 255 102 / 0.204) 30%,rgb(0 255 102 / 0.129) 45%,rgb(0 255 102 / 0.066) 60%,rgb(0 255 102 / 0.024) 75%,rgb(0 255 102 / 0.006) 88%,rgb(0 255 102 / 0.000) 100%),radial-gradient(28% 33% at 71% 52%,rgb(34 224 255 / 0.240) 0%,rgb(34 224 255 / 0.216) 15%,rgb(34 224 255 / 0.163) 30%,rgb(34 224 255 / 0.103) 45%,rgb(34 224 255 / 0.053) 60%,rgb(34 224 255 / 0.019) 75%,rgb(34 224 255 / 0.005) 88%,rgb(34 224 255 / 0.000) 100%),radial-gradient(42% 19% at 50% 80%,rgb(255 46 136 / 0.360) 0%,rgb(255 46 136 / 0.324) 15%,rgb(255 46 136 / 0.245) 30%,rgb(255 46 136 / 0.155) 45%,rgb(255 46 136 / 0.079) 60%,rgb(255 46 136 / 0.029) 75%,rgb(255 46 136 / 0.007) 88%,rgb(255 46 136 / 0.000) 100%);opacity:0;transition:opacity .5s}
 .dv.neon:not(.off) .dv-glow{opacity:1}
-.dv-leds i{position:absolute;top:9.1%;width:2.6%;height:.9%;border-radius:2px;background:#0c2216;opacity:1}
-.dv-leds i.on{background:#00ff66;box-shadow:0 0 7px #00ff66}.dv-leds i:nth-child(n+6).on{background:#ffb000;box-shadow:0 0 7px #ffb000}.dv-leds i:nth-child(8).on{background:#ff2e88;box-shadow:0 0 7px #ff2e88}
-.dv-ndl{background:#ffb000;transform-origin:50% 100%;transform:rotate(-115deg);border-radius:2px;box-shadow:0 0 4px #ffb000}
-.dv-clock{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:VT323,var(--mono);color:#3dff6e;line-height:.9;text-shadow:0 0 6px #3dff6e99}
-.dv-clock small{font-size:calc(11/440*100cqw);letter-spacing:.5px}.dv-clock b{font-weight:400;font-size:calc(25/440*100cqw)}
-.dv button.dv-pad{border-radius:4px;background:linear-gradient(#1b2326,#0d1214);border:1px solid #000;box-shadow:inset 0 0 0 1px #37444a,inset 0 0 7px var(--p,#00ff66)}
-.dv button.dv-pad:nth-of-type(3n){--p:#ffb000}.dv button.dv-pad:nth-of-type(4n){--p:#ff2e88}.dv button.dv-pad:nth-of-type(5n){--p:#22e0ff}
-.dv button.dv-pad.lit,.dv button.dv-pad:active{background:var(--p,#00ff66);box-shadow:0 0 13px var(--p,#00ff66)}
-.dv button.dv-sw i{position:absolute;left:18%;right:18%;top:8%;bottom:8%;border-radius:20px;background:#020303;box-shadow:inset 0 0 0 1px #46545a}
-.dv button.dv-sw i::after{content:'';position:absolute;left:12%;right:12%;height:50%;top:46%;border-radius:20px;background:linear-gradient(#7d8b91,#262f33);transition:top .12s}
-.dv button.dv-sw[aria-checked="true"] i::after{top:4%;background:linear-gradient(#c9ffde,#00c950);box-shadow:0 0 8px #00ff66}
-.dv-fade{appearance:none;-webkit-appearance:none;margin:0;background:linear-gradient(#000,#000) center/100% 5px no-repeat;cursor:ew-resize;touch-action:pan-y}
-.dv-fade::-webkit-slider-runnable-track{height:100%;display:flex;align-items:center;background:repeating-linear-gradient(90deg,#4c5a60 0 1px,transparent 1px 10%) center 100%/100% 5px no-repeat}
-.dv-fade::-webkit-slider-thumb{-webkit-appearance:none;width:calc(15/440*100cqw);height:calc(23/440*100cqw);border-radius:3px;border:1px solid #000;background:linear-gradient(90deg,#39464c 42%,#00ff66 42% 58%,#1a2124 58%);box-shadow:0 2px 5px #000}
-.dv-fade::-moz-range-thumb{width:14px;height:20px;border-radius:3px;border:1px solid #000;background:linear-gradient(90deg,#39464c 42%,#00ff66 42% 58%,#1a2124 58%)}
-.dv button.dv-red{border-radius:50%;background:radial-gradient(circle at 36% 30%,#ff9aa5,#e3142f 38%,#6d0313);box-shadow:0 0 0 3px #050708,0 0 0 4px #4a575d,0 6px 8px 2px #000,0 0 18px #ff143d73;transition:transform .08s}
-.dv button.dv-red:hover{box-shadow:0 0 0 3px #050708,0 0 0 4px #4a575d,0 6px 8px 2px #000,0 0 26px #ff143dcc}
-.dv button.dv-red:active{transform:scale(.92)}
-.dv.nocrt .dv-screen::after{background:linear-gradient(155deg,#ffffff1f 0 18%,transparent 34%)}
-.dv-body{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 20px 20px #000a)}
+.dv-body{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 26px 22px #000c);pointer-events:none}
 .dv>[style*="--x"]{position:absolute;left:calc(var(--x)/440*100%);top:calc(var(--y)/700*100%);width:calc(var(--w)/440*100%);height:calc(var(--h)/700*100%)}
-.dv-t{font-family:var(--disp);font-weight:700;font-size:10.5px;fill:#a9c4b6;letter-spacing:.3px}
-.dv-st{font-family:'Saira Stencil One',var(--disp);fill:#eafff2;letter-spacing:.5px}.dv-st.o{fill:#00ff66}
-.dv-screen{--ph:#ff9d1c;overflow:hidden;border-radius:9px/11px;background:#160b02;cursor:pointer;box-shadow:0 0 26px -4px var(--ph)}
-.dv-screen canvas{display:block;width:100%;height:100%}
-.dv-screen::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(155deg,#ffffff1f 0 18%,transparent 34%),repeating-linear-gradient(transparent 0 2px,#0000002e 2px 3px);box-shadow:inset 0 0 26px #000c;border-radius:inherit}
-.dv.off .dv-screen{box-shadow:none}
+/* l'écran ajoute sa lumière aux reflets de la vitre */
+.dv-screen,.dv-menu{mix-blend-mode:screen;overflow:hidden}
+.dv-screen{cursor:pointer}
+.dv-screen canvas,.dv-lcd canvas{display:block;width:100%;height:100%}
+.dv-menu{--ph:#ff9d1c;box-sizing:border-box;background:color-mix(in srgb,var(--ph) 9%,#000);border-top:1px solid color-mix(in srgb,var(--ph) 45%,#000)}
 .dv button{appearance:none;border:0;padding:0;margin:0;background:none;cursor:pointer;touch-action:manipulation}
-.dv button.dv-k{font:700 calc(12.5/440*100cqw)/1 var(--disp);color:#8dffb8;text-shadow:0 0 7px #00ff6680;background:linear-gradient(#262f33,#12181a);border:1px solid #000;border-radius:18%/24%;box-shadow:inset 0 1px 0 #5f6e75,inset 0 0 0 1px #2c373c,0 calc(4/440*100cqw) 0 #020303;transition:transform .07s,box-shadow .07s}
-.dv button.dv-k::before{content:'';position:absolute;inset:-5px}
-.dv button.soft{border-radius:5px}
-.dv button.amber{background:linear-gradient(#2bff80,#00a845);color:#02160b;text-shadow:none;box-shadow:inset 0 1px 0 #c9ffde,0 0 16px #00ff6655,0 calc(4/440*100cqw) 0 #013d1a}
-.dv.off button.amber{background:linear-gradient(#174a2c,#0c2a19);color:#8dffb8}
-.dv button.dv-k:hover{filter:brightness(1.18)}
-.dv button.dv-k:active,.dv button.dv-k.hit{transform:translateY(calc(3/440*100cqw));box-shadow:inset 0 1px 0 #5f6e75,0 1px 0 #020303}
-.dv button:focus-visible,.dv-knob:focus-visible{outline:2px solid #22e0ff;outline-offset:2px}
-.dv-knob{border-radius:50%;cursor:pointer}
-.dv .dv-knob{background:radial-gradient(circle at 35% 30%,#3a464b,#090c0d 72%);box-shadow:0 7px 10px #000,inset 0 0 0 2px #000,inset 0 0 0 3px #56646b80}
-.dv-knob i{position:absolute;inset:13%;border-radius:50%;background:linear-gradient(120deg,#303b40,#0c1011);transform:rotate(var(--a,0deg));transition:transform .18s;box-shadow:inset 0 1px 1px #8b9a9d}
-.dv-knob i::after{content:'';position:absolute;left:calc(50% - 1.5px);top:4%;width:3px;height:34%;border-radius:2px;background:#00ff66;box-shadow:0 0 6px #00ff66}
-.dv-knob:not(.round):not(.vol) i{inset:12% 30%;border-radius:30%}
-.dv-knob.vol{touch-action:none;cursor:grab}.dv-knob.vol:active{cursor:grabbing}
-.dv-knob.vol::before{content:'';position:absolute;inset:2%;border-radius:50%;background:repeating-conic-gradient(#000 0 6deg,#3d4a5080 6deg 12deg);-webkit-mask:radial-gradient(transparent 62%,#000 63%);mask:radial-gradient(transparent 62%,#000 63%)}
-.dv-ant{transform-origin:50% 96%}.dv-ant svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
-.dv-ant.wob{animation:dvWob .9s ease-out}
-@keyframes dvWob{0%,100%{transform:none}15%{transform:rotate(-5deg)}35%{transform:rotate(4deg)}55%{transform:rotate(-2.5deg)}75%{transform:rotate(1.4deg)}}
-.dv button.dv-door{background:linear-gradient(135deg,#2c363a,#141a1d 55%,#0c1012);border:1.5px solid #000;border-radius:4px;transform-origin:100% 50%;transition:transform .5s cubic-bezier(.3,.8,.3,1);box-shadow:inset 1px 1px 0 #8b9a9d}
-.dv-door span{position:absolute;left:18%;bottom:8%;writing-mode:vertical-rl;transform:rotate(180deg);font:700 calc(13/440*100cqw)/1 var(--disp);color:#a9c4b6;letter-spacing:.5px}
-.dv-door::after{content:'';position:absolute;right:7%;top:38%;width:9%;height:22%;border-radius:3px;background:#141a1c}
-.dv button.dv-door.open{transform:perspective(500px) rotateY(112deg)}
-.dv-note{margin:0;display:grid;place-content:center;text-align:center;transform:rotate(-6deg);background:#f3e6a8;color:#2a1c04;font:700 calc(11.5/440*100cqw)/1.3 var(--disp);box-shadow:0 2px 5px #0008}
+.dv .dv-menu button{display:block;width:100%;height:20%;padding:0 3.2%;text-align:left;font:400 calc(17/440*100cqw)/1 VT323,var(--mono);color:var(--ph);opacity:.85;white-space:nowrap}
+.dv-menu button::before{content:'\25B8  ';opacity:.5}
+.dv .dv-menu button:hover{opacity:1;background:color-mix(in srgb,var(--ph) 22%,#000)}
+.dv .dv-menu button.on{background:var(--ph);color:#0d0600;opacity:1}
+.dv.off .dv-menu{visibility:hidden}
+/* cristaux liquides : pixels sombres devant le rétroéclairage de l'image */
+.dv-lcd{mix-blend-mode:multiply;overflow:hidden}.dv-lcd canvas{image-rendering:pixelated;opacity:.93}
+.dv-led{border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(var(--c),transparent 68%);opacity:.3}
+.dv-led.b{opacity:.18;animation:dvLed 1.7s steps(1) infinite var(--t)}.dv.off .dv-led{display:none}
+@keyframes dvLed{0%{opacity:.75}12%{opacity:.18}40%{opacity:.7}46%{opacity:.18}}
+.dv button.dv-b{border-radius:5px}.dv button.rd{border-radius:50%}
+.dv button.dv-b:hover{background:#ffffff14}
+.dv button.dv-b:active{background:#0000004d;box-shadow:inset 0 2px 6px #000a}
+.dv button:focus-visible{outline:2px solid #22e0ff;outline-offset:2px}.dv .dv-menu button:focus-visible{outline-offset:-2px}
 .dv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* les lignes d'écran de la page s'effacent devant l'appareil */
+.scanlines{transition:opacity .5s}.dv-on .scanlines{opacity:.25}
 
 /* ---- petits boutons partagés ---- */
 .cy-btn{font-family:var(--mono);font-size:12px;font-weight:700;color:#cfe9da;background:#0d1418;border:1px solid #1f5a3b;border-radius:4px;padding:8px 13px;cursor:pointer;transition:.18s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
@@ -150,7 +124,7 @@ button.btn{font-family:var(--mono);line-height:inherit}
   .nav{gap:6px}.nav-right{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
-  .dv-glow,.dv button.dv-door,.dv-knob i{transition:none}.dv-ant.wob,.snd-btn i{animation:none!important}
+  .dv-glow{transition:none}.dv-led,.snd-btn i{animation:none!important}
   .cy-dlg[open]{animation:none}
 }
 @media(max-width:609px){#skCats [data-c="-1"]{display:none}}
