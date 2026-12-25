@@ -43,7 +43,7 @@ export function guest({root,T,fx,back}){
     return d;
   }
 
-  const date=s=>s?new Date(s+'T12:00:00').toLocaleDateString(T('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'}):'';
+  const date=s=>{if(!s)return'';const[d,h]=s.split(' ');return new Date(d+'T12:00:00').toLocaleDateString(T('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'})+(h?T(' à ',' at ')+h:'')};
   function open(it){
     card&&card.remove();const[d,b]=dialog('~/desk/'+it.id);card=d;
     d.classList.add('dk-side');
