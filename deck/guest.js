@@ -1,5 +1,5 @@
 /* « Laisser quelque chose » : la proposition part par e-mail (FormSubmit), rien ne s'affiche sans accord.
-   Ici aussi : le prénom qui surgit au survol d'un objet et sa fiche. */
+   Ici aussi : le nom de l'objet qui surgit au survol d'un objet et sa fiche. */
 const TO='https://formsubmit.co/adb8f75388854b30096141c85ba26edc',MAX=5*1024*1024;
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e};
 
@@ -56,7 +56,7 @@ export function guest({root,T,fx,back}){
   add.onclick=()=>{const l=T('fr','en');if(form&&formLang!==l){form.remove();form=null}if(!form){form=build();formLang=l}form.showModal();fx('open')};
   return{
     paint,open,
-    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;if(it){tag.textContent='';tag.appendChild(el('b','',it.by));fx('tick')}},
+    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;if(it){tag.textContent='';tag.appendChild(el('b','',it.name));fx('tick')}},
     tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`},
     dispose(){back=()=>{};form&&form.remove();card&&card.remove()}
   };
