@@ -140,12 +140,7 @@ button.btn{font-family:var(--mono);line-height:inherit}
 #skills.calm-explore #skView{display:block!important;order:3;margin-top:0}#skills.calm-explore .sk-head{display:flex}#skills.calm-explore .skills-grid{display:none!important}
 .calm-btn{display:block;margin:18px auto 0;font-family:var(--mono);font-size:13px;color:var(--green);background:none;border:1px solid var(--green-dim);border-radius:4px;padding:9px 16px;cursor:pointer;order:2}
 .calm-btn:hover{background:var(--green);color:#02160b}
-/* projets repliés */
-.pcard:not(.open)>*:not(.ptop):not(h3):not(.psub):not(p):not(.plinks):not(.calm-more){display:none!important}
-.pcard:not(.open)>p~p{display:none}
-.pcard:not(.open)>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px}
-.pcard.has-shape:not(.open){padding-right:26px;min-height:0}
-.calm-more{font-family:var(--mono);font-size:12.5px;color:var(--cyan);background:none;border:0;padding:8px 0 0;cursor:pointer;display:block}
+/* projets : trois mis en avant */
 #projects:not(.all) .pcard.calm-extra,#projects:not(.all) .pf-count{display:none}
 /* dépôts et terrain de jeu */
 #github:not(.open) .sec-head~* .gh-card,#github:not(.open) #ghGrid,#github:not(.open) .gh-grid{display:none!important}

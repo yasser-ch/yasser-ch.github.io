@@ -204,7 +204,7 @@
       'Wazuh SIEM':['p1'],'Zeek':['p1'],'Arkime':['p1'],'Suricata IDS/IPS':['p1','p7'],'pfSense':['p1','p7'],'ELK Stack':['p7'],
       'OpenSearch':['p1'],'Shuffle SOAR':['p1'],'TheHive':['p1'],'MISP':['p1'],'Cortex':['p1'],'Phishing':['p5'],'MITRE ATT&CK':['p3'],
       'VPN IPsec IKEv2':['p7'],'VLAN 802.1Q':['p7'],'GNS3':['p7'],'Docker':['p3','p6','p9'],'Ansible':['p9'],'Linux':['p9'],
-      'Python':['p2','p3','p5','p8'],'Java':['p6'],'Django':['p8'],'Angular':['p6'],'Spring Boot':['p6'],'HTML / CSS / JS':['s1']
+      'Python':['p2','p3','p5','p8'],'Django':['p8'],'HTML / CSS / JS':['s1']
     };
     var tiles=[];
     grid.querySelectorAll('.skill-card').forEach(function(card,c){

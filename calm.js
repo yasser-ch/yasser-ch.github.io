@@ -1,4 +1,4 @@
-/* Présentation épurée : liste de compétences d'abord, trois projets mis en avant, détails et jeux à la demande. */
+/* Présentation épurée : liste de compétences d'abord, trois projets mis en avant, jeux à la demande. */
 (function(){
   'use strict';
   var $=function(i){return document.getElementById(i)};
@@ -20,9 +20,8 @@
   var pr=$('projects');
   document.querySelectorAll('.pcard').forEach(function(c){
     if(/^p[4-9]$/.test(c.id))c.classList.add('calm-extra');
-    c.appendChild(button('▾ Détails','▾ Details','▴ Réduire','▴ Less',function(){return c.classList.contains('open')},function(){c.classList.toggle('open')},'calm-more'));
     new MutationObserver(function(){
-      if(c.classList.contains('ping')&&!c.classList.contains('open')){pr.classList.add('all');c.classList.add('open','in');painters.forEach(function(p){p()});setTimeout(function(){c.scrollIntoView({block:'center'})},60)}
+      if(c.classList.contains('ping')&&!c.getClientRects().length){pr.classList.add('all');c.classList.add('in');painters.forEach(function(p){p()});setTimeout(function(){c.scrollIntoView({block:'center'})},60)}
     }).observe(c,{attributes:true,attributeFilter:['class']});
   });
   pr.appendChild(button('Voir les 6 autres projets','Show the other 6 projects','Afficher moins','Show fewer',function(){return pr.classList.contains('all')},function(){
