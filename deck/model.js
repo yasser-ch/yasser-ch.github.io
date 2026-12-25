@@ -1,5 +1,6 @@
 /* Le cyberdeck, décrit en code. Unités : centimètres. x à droite, y en haut, z vers le visiteur.
    Partagé par l'affichage (deck.js) et par le calcul de lumière hors ligne : ne pas modifier sans recalculer light.webp. */
+import {ITEMS} from './items.js';
 export const ATLAS=2048;
 const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -279,11 +280,12 @@ export function build(ghost){
   at(zero.c[0],0,zero.c[2],()=>{const k=zero.w/440;proxy(300*k,1.4,335*k,0,.8,(210-350)*k);proxy(345*k,1.4,190*k,0,.8,(560-350)*k);for(const x of[52,390])proxy(12*k,.9,310*k,(x-220)*k,.9,(190-350)*k)},0,zero.rot);
   /* câble spiralé vers le deck */
   {const pts=[],a=[21.9,2.3,6.4],b=[25.6,.75,9.6],e=[29.6,.9,13.4];for(let i=0;i<=230;i++){const t=i/230,x=mix(mix(a[0],b[0],t),mix(b[0],e[0],t),t),y=mix(mix(a[1],b[1],t),mix(b[1],e[1],t),t),z=mix(mix(a[2],b[2],t),mix(b[2],e[2],t),t),k=Math.min(1,Math.min(t,1-t)*7)*.42,w=t*Math.PI*2*21;pts.push([x+Math.cos(w)*k*.7,Math.max(.2,y)+Math.sin(w)*k,z-Math.cos(w)*k*.7])}tube(pts,.13,{...orange,n:6,seg:460,d:.8})}
-  /* mug */
-  at(-33,0,2,()=>{const m={c:hex(0x20252b),r:.22};cyl(4.1,9.4,{...m,n:44,open:1,d:3,b:.18});at(0,1,0,()=>cyl(3.75,8.35,{...m,n:44,open:1,d:3}));at(0,7.6,0,()=>patch((u,v)=>{const a=u*Math.PI*2,q=3.75*(1-v);return[Math.sin(a)*q,0,Math.cos(a)*q,0,1,0]},40,1,{c:hex(0x2a1306),r:.08,d:2}));
-    tube([[-3.9,7.6,0],[-6.1,7.7,0],[-6.9,5.2,0],[-5.9,2.8,0],[-3.9,2.7,0]],.55,{...m,n:12,seg:26,d:2});
-    const md=decal(420,210,(x,w,h)=>{x.fillStyle='#e9ecef';x.textAlign='center';x.font='600 34px '+MONO;x.fillText('while(alert){',w/2,70);x.fillStyle='#ff7a2a';x.fillText('coffee++;',w/2,115);x.fillStyle='#e9ecef';x.fillText('}',w/2,160)});
-    patch((u,v)=>{const a=(u-.5)*1.75+.35;return[Math.sin(a)*4.115,3+v*3.6,Math.cos(a)*4.115,Math.sin(a),0,Math.cos(a)]},14,1,{...m,dec:md,d:2})},0,.2);
+  /* objets des visiteurs */
+  /* solide de révolution : profil [[rayon,hauteur],…] lissé, normales comprises */
+  const lathe=(pr,o)=>{const n=pr.length-1,c=(t,k)=>{t=Math.min(n-1e-6,Math.max(0,t));const i=t|0,f=t-i,a=pr[Math.max(0,i-1)][k],b=pr[i][k],e=pr[i+1][k],d=pr[Math.min(n,i+2)][k];return .5*(2*b+(e-a)*f+(2*a-5*b+4*e-d)*f*f+(3*b-a-3*e+d)*f*f*f)};
+    patch((u,v)=>{const a=u*Math.PI*2+Math.PI/* couture au dos */,t=v*n,R=Math.max(0,c(t,0)),y=c(t,1),dr=c(t+.02,0)-c(t-.02,0),dy=c(t+.02,1)-c(t-.02,1),q=norm([Math.sin(a)*dy,-dr,Math.cos(a)*dy]);return[Math.sin(a)*R,y,Math.cos(a)*R,...q]},o.n||32,o.seg||n*6,{d:2.5,...o})};
+  const kit={at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
+  for(const it of ITEMS)at(...it.at,()=>it.make(kit),0,it.rot||0);
   /* polaroid d'Atlas */
   at(-30,.06,18.6,()=>{box(8.4,.1,10,.02,{c:hex(0xe6e2d8),r:.5,d:4});at(0,.062,-.75,()=>quad(7.2,7.2,{c:hex(0xe6e2d8),r:.25,d:4,dec:decal(400,400,'atlas')}),-Math.PI/2);
     label(0,.062,3.85,6.6,1.25,decal(330,62,(x,w,h)=>{x.fillStyle='#1b1d20';x.font='italic 600 31px '+MONO;x.textAlign='center';x.fillText('Atlas, SOC lead',w/2,40)}),{c:hex(0xe6e2d8),r:.5},1)},0,.33);

@@ -73,3 +73,26 @@ html.deck-on body>:not(#deck):not(dialog):not(.lb):not(.key-fly):not(.particle){
 .sheet .contact-links{align-content:start}
 @media(max-width:760px){.dk-hint{width:max-content}}
 .dk-bar .dk-g{border-left:1px solid #2a2f34;border-radius:0 6px 6px 0;margin-left:4px}.dk-bar .dk-g[aria-pressed=true]{color:#a9ecff}
+/* propositions des visiteurs */
+.dk-add{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));font:600 12.5px var(--mono);color:var(--green);background:#07090bd9;border:1px solid #1f5a3b;border-radius:7px;padding:9px 13px;cursor:pointer;opacity:0;transition:opacity .8s .8s,background .2s}
+#deck.ready .dk-add{opacity:1}
+.dk-add:hover{background:#0e2a1d}
+.dk-name{position:absolute;left:0;top:0;pointer-events:none}
+.dk-name[hidden]{display:none}
+.dk-name b{position:absolute;bottom:4px;left:0;transform:translateX(-50%);white-space:nowrap;font:600 12.5px var(--mono);color:#02160b;background:var(--green);border-radius:5px;padding:4px 10px;animation:dkPop .32s cubic-bezier(.2,1.6,.4,1) both}
+.dk-name b::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--green)}
+@keyframes dkPop{from{opacity:0;transform:translate(-50%,8px) scale(.7)}}
+.dk-dlg .cy-f textarea{resize:vertical}
+.dk-dlg .dk-ok{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;font-size:12.5px;color:#a9c4b6;cursor:pointer}
+.dk-dlg .dk-ok input{width:16px;height:16px;flex:none;margin-top:2px;accent-color:var(--green)}
+.dk-dlg .dk-send{width:100%;justify-content:center;padding:12px;margin-top:8px;background:var(--green);border-color:var(--green);color:#02160b}
+.dk-dlg .dk-send:disabled{opacity:.5;cursor:wait}
+.dk-dlg .dk-trap,.dk-dlg .dk-sink{position:absolute;width:1px;height:1px;left:-9999px;border:0;opacity:0}
+/* fiche d'un objet : à côté de lui, sans masquer la scène */
+.dk-side{margin:auto max(28px,7vw) auto auto;width:min(380px,calc(100vw - 28px));background:#070d0fe6}
+.dk-side::backdrop{background:none;backdrop-filter:none}
+@media(max-width:760px),(max-aspect-ratio:95/100){.dk-side{margin:auto auto 84px;max-height:46dvh}}
+.dk-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:12.5px;border-top:1px solid #16312a;padding-top:14px}
+.dk-meta dt{color:#8aa396}.dk-meta dd{color:#fff;text-align:right}
+@media(max-width:760px){.dk-hint{top:66px}}
+@media(prefers-reduced-motion:reduce){.dk-name b{animation:none}}
