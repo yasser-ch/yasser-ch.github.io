@@ -413,6 +413,7 @@
     };
     var TINT={p1:['#00ff66','#22e0ff'],p2:['#b9c7ff','#22e0ff'],p3:['#ffb000','#ff5fa2'],p4:['#22e0ff','#00ff66'],p5:['#ff5fa2','#ffb000'],p6:['#ffb000','#00ff66'],p7:['#ff7a45','#ffb000'],p8:['#ffb000','#22e0ff'],p9:['#00ff66','#b9c7ff']};
     var thick={p5:.06,p8:.05,p9:.05,p1:.025,p7:.012,p2:.012};
+    window.CyShapes={at:SHAPE,tint:TINT,thick:thick};/* repris par la vue cyberdeck */
     Object.keys(SHAPE).forEach(function(id,n){
       var card=$(id);if(!card)return;
       var c=document.createElement('canvas');c.className='pshape';c.setAttribute('aria-hidden','true');

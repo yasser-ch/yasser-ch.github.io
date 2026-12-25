@@ -27,4 +27,15 @@
   pr.appendChild(button('Voir les 6 autres projets','Show the other 6 projects','Afficher moins','Show fewer',function(){return pr.classList.contains('all')},function(){
     pr.classList.toggle('all');pr.querySelectorAll('.pcard').forEach(function(c){c.classList.add('in')})}));
   $('projFilters').addEventListener('click',function(e){var f=e.target.dataset.f;if(f&&f!=='all'){pr.classList.add('all');pr.querySelectorAll('.pcard').forEach(function(c){c.classList.add('in')});painters.forEach(function(p){p()})}});
+  /* vue cyberdeck : chargée seulement si on y entre */
+  var cta=document.querySelector('.hero-cta'),dk=document.createElement('button');dk.type='button';dk.id='deckBtn';dk.className='deck-in';
+  painters.push(function(){dk.textContent=T('Entrer dans le cyberdeck','Enter the cyberdeck')});painters[painters.length-1]();cta.after(dk);
+  var enter=function(to){
+    if(dk.disabled)return;dk.disabled=true;
+    if(!$('deckCss')){var l=document.createElement('link');l.id='deckCss';l.rel='stylesheet';l.href='deck/deck.css';document.head.appendChild(l)}
+    import('./deck/deck.js').then(function(d){window.CyDeck=d;return d.open(to)}).catch(function(e){console.warn(e);dk.textContent=T('La 3D n’est pas disponible sur cet appareil','3D is not available on this device')}).then(function(){dk.disabled=false});
+  };
+  dk.addEventListener('click',function(){enter()});
+  addEventListener('deckclose',function(){setTimeout(function(){dk.focus({preventScroll:true})},0)});
+  var hash=function(){var h=location.hash.match(/^#deck(?:-(\w+))?$/);if(h)enter(h[1])};addEventListener('hashchange',hash);hash();
 })();
