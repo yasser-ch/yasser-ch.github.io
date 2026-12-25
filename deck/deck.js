@@ -1,7 +1,6 @@
 /* Vue cyberdeck : moteur WebGL2 sans bibliothèque. La lumière est précalculée (light.webp), une couche par source,
    ce qui permet d'allumer chaque écran et de voir le bureau s'éclairer. */
 import {build,ATLAS} from './model.js';
-import {SCALE} from './light.js';
 import {painters} from './screens.js';
 import {panels} from './panels.js';
 const $=i=>document.getElementById(i),T=(f,e)=>CyLang.T(f,e),fx=(n,a)=>window.CySound&&CySound.play(n,a);
@@ -26,27 +25,31 @@ float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}`;
 const FS=`#version 300 es
 precision highp float;centroid in vec3 P,N,C;centroid in vec2 L,D;in vec4 M;out vec4 o;
-uniform vec3 eye,sc[6];uniform sampler2D l0,l1,dec,mir;uniform float time,mirror,led;uniform vec3 halo,back;uniform vec2 res;${ENV}
+uniform vec3 eye,sc[6];uniform sampler2D l0,l1,dec,mir;uniform float time,mirror,led;uniform vec3 halo,back,kt,ut;uniform vec2 res;${ENV}
 void main(){
  vec3 V=normalize(eye-P),n=normalize(N);if(mirror>.5&&P.y<.001)discard;
  vec3 al=C;float ro=M.x,me=M.y,em=M.z;
- if(D.x>=0.){vec4 t=texture(dec,D,-.6);vec3 k=t.rgb/max(t.a,.004);al=mix(al,k*k*(.25+.75*k),t.a);if(em>0.)em*=t.a;me*=1.-t.a;}
+ float ink=1.;bool clear=M.w<-3.5,tag=M.w<-4.5;if(clear&&dot(n,V)<0.)discard;
+ if(D.x>=0.){vec4 t=texture(dec,D,-.6);vec3 k=t.rgb/max(t.a,.004);al=mix(al,k*k*(.25+.75*k),t.a);if(em>0.)em*=t.a;me*=1.-t.a;ink=t.a;}
  vec4 a=texture(l0,L);vec2 b=texture(l1,L).rg;a*=a;b*=b;
  vec3 E=a.x*sc[0]+a.y*sc[1]+a.z*sc[2]+a.w*sc[3]+b.x*sc[4]+b.y*sc[5];
- bool desk=M.w<-1.5&&M.w>-2.5,wall=M.w<-2.5;
+ bool desk=M.w<-1.5&&M.w>-2.5,wall=M.w<-2.5&&M.w>-3.5;
  vec3 q=abs(n);vec2 g=q.y>.6?P.xz:q.x>.6?P.zy:P.xy;
  if(desk){float w=vn(vec2(g.x*.018+vn(g*.05)*.5,g.y*.75)),f=vn(vec2(g.x*.22,g.y*9.)),r=vn(vec2(g.x*.03,g.y*.22)+7.);al*=.45+.75*w*w+.28*f+.35*r;ro=.24+.16*f+.1*w;n=normalize(n+vec3(f-.5,0.,vn(vec2(g.x*.25,g.y*9.+3.))-.5)*.028);}
  else if(wall){float w=vn(g*.09)*.6+vn(g*.33)*.28+vn(g*1.6)*.12;al*=.6+.75*w;}
- else{float gr=clamp(1.3-length(fwidth(g))*21.,0.,1.),f=(vn(g*21.)-.5)*gr,s=vn(g*vec2(1.3,.9));ro=clamp(ro+f*.12+(s-.5)*.16,.06,1.);if(me<.5)n=normalize(n+vec3(f,(vn(g*23.+9.)-.5)*gr,-f)*.045);al*=.9+.22*s;}
+ else if(!clear){float gr=clamp(1.3-length(fwidth(g))*21.,0.,1.),f=(vn(g*21.)-.5)*gr,s=vn(g*vec2(1.3,.9));ro=clamp(ro+f*.12+(s-.5)*.16,.06,1.);if(me<.5)n=normalize(n+vec3(f,(vn(g*23.+9.)-.5)*gr,-f)*.045);al*=.9+.22*s;}
  float occ=clamp(a.y*1.7,0.,1.);
  float nv=max(dot(n,V),.02);vec3 R=reflect(-V,n);
  vec3 F0=mix(vec3(.04),al,me),F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
- vec3 sp=env(P,R,ro,desk?0:0,occ);sp+=(.018+.05*smoothstep(-.2,.9,R.y))*sc[1]*occ*3.;
+ vec3 sp=env(P,R,ro,desk?0:0,occ);if(!desk)sp=min(sp,vec3(clear?2.:1.))*smoothstep(0.,.07,dot(n,V));sp+=(.018+.05*smoothstep(-.2,.9,R.y))*sc[1]*occ*3.;
  vec3 c=al*(1.-me)*E;
  if(desk&&mirror<.5){vec2 uv=gl_FragCoord.xy/res+vec2(n.x,n.z)*.35;float d=length(eye-P);vec3 m=textureLod(mir,uv,1.6+ro*3.).rgb*.6+textureLod(mir,uv,4.2).rgb*.4;c+=m*(F*1.7+.045);c+=min(sp,vec3(3.))*F*.2;}
  else if(!wall)c+=sp*F*(me>.5?1.15:1.)+me*al*E*.35;
- if(em>0.)c+=al*em*back.x*(M.w>-.5?vec3(1.,.72,.45)*1.5:vec3(1.4));
- else if(em<-.5){float k=-em;if(k<1.5)c=halo*2.6;else if(k<2.5)c+=vec3(1.,.28,.04)*.05*back.x;else{float i=k-3.;c=C*(led*(i<.5?1.:step(.45,fract(time*(.4+i*.37)+i*.31)))*3.2+.03);}}
+ if(em>0.)c+=al*em*back.x*(M.w>-.5?kt:vec3(1.4));
+ else if(em<-.5){float k=-em;if(k<1.5)c=halo*2.6;else if(k<2.5)c+=ut*back.x;else{float i=k-3.;c=C*(led*(i<.5?1.:step(.45,fract(time*(.4+i*.37)+i*.31)))*3.2+.03);}}
+ /* coque transparente : un voile fumé, des reflets nets, des chants qui captent la lumière */
+ if(tag){o=vec4(c*ink,ink);return;}
+ if(clear){float f=pow(1.-nv,3.);o=vec4(al*E*(.1+.5*f)+sp*(F*1.5+.012)+al*sc[2]*f*.02,.3+.5*f);return;}
  o=vec4(c,1.);}`;
 const SVS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;uniform mat4 VP;uniform float flip;out vec3 P,N;out vec2 U;void main(){P=aP;N=aN;U=aU;gl_Position=VP*vec4(aP.x,aP.y*flip,aP.z,1.);}`;
@@ -81,10 +84,13 @@ void main(){vec3 c=texture(tex,U).rgb;c+=texture(b1,U).rgb*.2+texture(b2,U).rgb*
  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=(h(U*977.+fract(time))-.5)*.022;o=vec4(c,1.);}`;
 
 let live=null;
-export async function open(start){if(live)return;live=true;try{live=await run(start)}catch(e){live=null;throw e}}
+export async function open(start,reveal){if(live)return;live=true;try{live=await run(start,reveal)}catch(e){live=null;throw e}}
 export const isOpen=()=>!!live;
 
-async function run(start){
+/* l'édition ghost se débloque avec les cinq clés */
+export const unlocked=()=>localStorage.getItem('ych_theme_unlocked')==='1';
+async function run(start,reveal){
+  let ghost=unlocked()&&!reveal&&localStorage.getItem('ych_deck')!=='classic',morphing=false;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* ---------- habillage ---------- */
   const root=document.createElement('div');root.id='deck';root.setAttribute('role','dialog');root.setAttribute('aria-label','Cyberdeck');root.tabIndex=-1;
@@ -99,13 +105,13 @@ async function run(start){
   function close(){
     if(dead)return;dead=true;cancelAnimationFrame(raf);leave();off.forEach(f=>f());others.forEach(e=>e.inert=false);document.documentElement.classList.remove('deck-on');
     const l=gl&&gl.getExtension('WEBGL_lose_context');root.classList.add('out');root.inert=true;setTimeout(()=>{root.remove();l&&l.loseContext()},still?0:350);
-    scrollTo({top:scroll0,behavior:'instant'});live=null;if(location.hash==='#deck')history.replaceState(null,'',location.pathname+location.search);dispatchEvent(new Event('deckclose'));
+    scrollTo({top:scroll0,behavior:'instant'});live=null;if(/^#deck/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);dispatchEvent(new Event('deckclose'));
   }
   const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
   if(!gl||!gl.getExtension('EXT_color_buffer_float')){close();throw Error('webgl')}
   try{
   await step(.1,T('assemblage du châssis','assembling the chassis'));
-  const m=build();
+  let m=build(ghost);
   await step(.4,T('câblage','wiring'));
   /* ---------- programmes ---------- */
   function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);p['s'+t]=h}
@@ -114,7 +120,7 @@ async function run(start){
   const pS=prog(VS,FS),pG=prog(SVS,SFS),pZ=prog(ZVS,ZFS),pB=prog(QVS,BFS),pC=prog(QVS,CFS);
   const vao=(arrs,ix)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);arrs.forEach(([d,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
     if(ix){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW)}return v};
-  const vS=vao([[m.P,3],[m.N,3],[m.L,2],[m.D,2],[m.C,3],[m.M,4]],m.I),vZ=vao([[new Float32Array([0,0,1,0,0,1,1,1]),2]]),v0=gl.createVertexArray();
+  const vZ=vao([[new Float32Array([0,0,1,0,0,1,1,1]),2]]),v0=gl.createVertexArray();
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
   function tex(w,h,int,fmt,type,data,min=gl.LINEAR){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,int,w,h,0,fmt,type,data);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,min);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
@@ -122,18 +128,24 @@ async function run(start){
     if(first){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8)}}
   /* ---------- lumière ---------- */
   const img=src=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>x(Error('image '+src));i.src=src});
-  const [li,zi]=await Promise.all([img(new URL('light.webp',import.meta.url).href),img('assets/ych-zero.webp'),Promise.all(['700 40px "Chakra Petch"','600 20px "JetBrains Mono"','400 20px VT323'].map(f=>document.fonts.load(f))).catch(()=>{})]);
-  await step(.65,T('mise sous tension','powering up'));
-  const W=m.LM,c2=document.createElement('canvas');c2.width=W*3;c2.height=W*2;const k2=c2.getContext('2d',{willReadFrequently:true});k2.drawImage(li,0,0);
-  const A=new Uint8Array(W*W*4),B=new Uint8Array(W*W*4);
-  for(let k=0;k<6;k++){const d=k2.getImageData(k%3*W,(k/3|0)*W,W,W).data,o=k<4?A:B,q=k<4?k:k-4;for(let i=0;i<W*W;i++)o[i*4+q]=d[i*4]}
-  const tA=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,A),tB=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,B);c2.width=1;
-  /* ---------- étiquettes ---------- */
-  const dc=document.createElement('canvas');dc.width=dc.height=ATLAS;{const x=dc.getContext('2d'),cat=document.querySelector('.atlas-card img');
+  const zi=await Promise.all([img('assets/ych-zero.webp'),...['700 40px "Chakra Petch"','600 20px "JetBrains Mono"','400 20px VT323'].map(f=>document.fonts.load(f).catch(()=>{}))]).then(r=>r[0]);
+  /* une édition = sa géométrie, sa lumière, ses étiquettes */
+  const made={};
+  async function edition(g,m){
+    if(made[g])return made[g];const n=g?'light-ghost':'light',[li,sc]=await Promise.all([img(new URL(n+'.webp',import.meta.url).href),import('./'+n+'.js')]);m=m||build(g);
+    const W=m.LM,c2=document.createElement('canvas');c2.width=W*3;c2.height=W*2;const k2=c2.getContext('2d',{willReadFrequently:true});k2.drawImage(li,0,0);
+    const A=new Uint8Array(W*W*4),B=new Uint8Array(W*W*4);
+    for(let k=0;k<6;k++){const d=k2.getImageData(k%3*W,(k/3|0)*W,W,W).data,o=k<4?A:B,q=k<4?k:k-4;for(let i=0;i<W*W;i++)o[i*4+q]=d[i*4]}
+    const tA=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,A),tB=tex(W,W,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,B);c2.width=1;
+    const dc=document.createElement('canvas');dc.width=dc.height=ATLAS;const x=dc.getContext('2d'),cat=document.querySelector('.atlas-card img');
     for(const d of m.decals){x.save();x.beginPath();x.rect(d.r[0]-1,d.r[1]-1,d.r[2]+2,d.r[3]+2);x.clip();x.translate(d.r[0],d.r[1]);
       if(d.draw==='atlas'){if(cat&&cat.naturalWidth){const s=cat.naturalWidth*.44;x.filter='brightness(1.5)';x.drawImage(cat,cat.naturalWidth*.03,cat.naturalHeight*.325,s,s,0,0,d.r[2],d.r[3]);x.filter='none'}else{x.fillStyle='#222';x.fillRect(0,0,d.r[2],d.r[3])}}
-      else d.draw(x,d.r[2],d.r[3]);x.restore()}}
-  const tD=gl.createTexture();pic(tD,dc,1,1);dc.width=1;
+      else d.draw(x,d.r[2],d.r[3]);x.restore()}
+    const tD=gl.createTexture();pic(tD,dc,1,1);dc.width=1;
+    return made[g]={tA,tB,tD,scale:sc.SCALE,vao:vao([[m.P,3],[m.N,3],[m.L,2],[m.D,2],[m.C,3],[m.M,4]],m.I),solid:m.solid,clear:m.I.length-m.solid};
+  }
+  let ed=await edition(ghost,m);
+  await step(.65,T('mise sous tension','powering up'));
   /* ---------- écrans ---------- */
   const S={};m.screens.forEach(s=>{const p=painters[s.id],c=document.createElement('canvas');c.width=p.w;c.height=p.h;s.cv=c;s.x=c.getContext('2d');s.t=gl.createTexture();s.vao=vao([[new Float32Array(s.p),3],[new Float32Array(s.nn),3],[new Float32Array(s.uv),2]],new Uint16Array(s.ix));s.on=0;s.goal=0;s.dim=1;s.at=-9;s.f=p;pic(s.t,c,1);S[s.id]=s});
   const zc=document.createElement('canvas');zc.width=660;zc.height=1050;const zx=zc.getContext('2d'),zt=gl.createTexture();let zAt=-9;
@@ -192,14 +204,21 @@ async function run(start){
     tip.hidden=true;hint.classList.add('gone');[...bar.querySelectorAll('[data-id]')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id?'true':'false'));root.dataset.at=id;const b=bar.querySelector('[aria-current=true]');if(b)bar.scrollLeft=b.offsetLeft-60;
   }
   /* ---------- commandes physiques ---------- */
-  const HUES=[[1,.07,.42],[1,.33,.04],[.05,.8,1],[.1,1,.35],[0,0,0]];let hue=0,lamp=1,fan=true,power=true,haloC=HUES[0].slice(),lampV=0;
+  const HUES=[[1,.07,.42],[1,.33,.04],[.05,.8,1],[.1,1,.35],[0,0,0]];let hue=ghost?2:0,lamp=1,fan=true,power=true,haloC=HUES[hue].slice(),lampV=0;
   const press=new Float32Array(80),aim=new Float32Array(80);
-  const ACT={glow(){hue=(hue+1)%HUES.length},lamp(){lamp=lamp?0:1},fan(){fan=!fan;S.temp.at=-9},power(){power=!power;if(power)boot();else{for(const k in S)S[k].goal=0;if(place!=='deck')go('deck')}},atlas(){tell('Atlas: '+T('miaou. RAS sur le réseau.','meow. Network looks clean.'))}};
+  const ACT={glow(){hue=(hue+1)%HUES.length},lamp(){lamp=lamp?0:1},fan(){fan=!fan;S.temp.at=-9},power(){if(morphing)return;power=!power;if(power)boot();else{for(const k in S)S[k].goal=0;if(place!=='deck')go('deck')}},atlas(){tell('Atlas: '+T('miaou. RAS sur le réseau.','meow. Network looks clean.'))}};
   const LAB={glow:['Couleur du halo','Glow colour'],lamp:['Lampe de la pièce','Room lamp'],fan:['Ventilateur','Fan'],power:['Ne pas toucher','Do not touch'],atlas:['Atlas, superviseur du SOC','Atlas, SOC supervisor']};
   let tellT=0;function tell(s){hint.textContent=s;hint.classList.remove('gone');clearTimeout(tellT);tellT=setTimeout(()=>hint.classList.add('gone'),2600)}
   const waits=[];function later(ms,f){waits.push(setTimeout(()=>dead||f(),still?0:ms))}
   function boot(){['temp','clock','term','matrix','main','left','right','contact'].forEach((k,i)=>later([150,300,520,640,900,1350,1650,1900][i],()=>{if(power){S[k].goal=1;fx('tick')}}))}
   off.push(()=>waits.forEach(clearTimeout));
+  /* changement d'édition : tout s'éteint, la coque est échangée dans le noir, tout se rallume */
+  const wait=ms=>new Promise(r=>later(ms,r));
+  async function morph(g,say){
+    if(morphing||g===ghost){if(say&&!morphing)tell(say);return}morphing=true;if(place!=='deck'){go('deck');await wait(1300)}
+    waits.forEach(clearTimeout);power=false;lamp=0;for(const k in S)S[k].goal=0;fx('press');await wait(1300);
+    try{const n=await edition(g);if(dead)return;ed=n;ghost=g;hue=g?2:0;haloC.fill(0);localStorage.setItem('ych_deck',g?'ghost':'classic')}catch(e){console.warn(e)}
+    await wait(500);if(dead)return;power=true;await wait(700);boot();await wait(1500);lamp=1;morphing=false;paintBar();tell(say||(ghost?T('Édition ghost','Ghost edition'):T('Édition d’origine','Original edition')))}
   /* ---------- pointage ---------- */
   function hit(x,y){const[o,d]=ray(x,y);let best=null,bt=1e9;
     for(const h of m.hot){const c=sub(h.c,o),t=dot(c,d),k=Math.sqrt(Math.max(0,dot(c,c)-t*t));if(k<h.r&&t-h.r<bt){bt=t-h.r*1.2;best={hot:h.id}}}
@@ -236,8 +255,8 @@ async function run(start){
   let rz=0;listen(window,'resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(dead)return;size();if(tm>=1){tm=.999;}},90)});
   listen(cv,'webglcontextlost',e=>{e.preventDefault();close()});
   /* ---------- barre ---------- */
-  function paintBar(){bar.innerHTML=NAMES.map(([id,f,e])=>`<button type="button" data-id="${id}" aria-current="${id===place}">${T(f,e)}</button>`).join('')+`<button type="button" class="dk-x">${T('Quitter','Exit')} <kbd>esc</kbd></button>`}
-  paintBar();listen(bar,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('dk-x'))return close();if(!power&&b.dataset.id!=='deck'&&b.dataset.id!=='zero'){ACT.power()}if(b.dataset.id!==place)go(b.dataset.id)});
+  function paintBar(){bar.innerHTML=NAMES.map(([id,f,e])=>`<button type="button" data-id="${id}" aria-current="${id===place}">${T(f,e)}</button>`).join('')+(unlocked()?`<button type="button" class="dk-g" aria-pressed="${ghost}">Ghost</button>`:'')+`<button type="button" class="dk-x">${T('Quitter','Exit')} <kbd>esc</kbd></button>`}
+  paintBar();listen(bar,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('dk-x'))return close();if(b.classList.contains('dk-g'))return void morph(!ghost);if(morphing)return;if(!power&&b.dataset.id!=='deck'&&b.dataset.id!=='zero'){ACT.power()}if(b.dataset.id!==place)go(b.dataset.id)});
   const relang=new MutationObserver(()=>setTimeout(()=>{if(dead)return;paintBar();for(const k in S)S[k].at=-9;const s=shown;if(s){panel(null);panel(s)}},0));relang.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});off.push(()=>relang.disconnect());
   /* liens et sonar de la page : ils bougent la caméra au lieu de faire défiler */
   const oldGo=CyProjects.go;CyProjects.go=id=>{P.pick(id);go('main')};off.push(()=>CyProjects.go=oldGo);
@@ -246,7 +265,7 @@ async function run(start){
   /* ---------- rendu ---------- */
   const rect={};{const a=[],b=[],c=[];for(const l of m.lamps){a.push(...l.c);b.push(...l.x);c.push(...l.y)}for(const id of['main','left','right','term']){const s=S[id];a.push(...s.c);b.push(...s.r.map(v=>v*s.w/2));c.push(...s.u.map(v=>v*s.h/2))}rect.c=new Float32Array(a);rect.x=new Float32Array(b);rect.y=new Float32Array(c)}
   const COL={main:[.16,.85,.5],left:[1,.5,.1],right:[.16,.72,1]},sc=new Float32Array(18),rl=new Float32Array(18);
-  function lights(){const set=(i,c,k)=>{for(let j=0;j<3;j++)sc[i*3+j]=c[j]*k*SCALE[i]};
+  function lights(){const set=(i,c,k)=>{for(let j=0;j<3;j++)sc[i*3+j]=c[j]*k*ed.scale[i]};
     set(0,[1,.93,.84],lampV*46);set(1,[.6,.72,1],.06+lampV*.2);set(2,haloC,5*(power?1:.0)+0);set(3,COL.main,S.main.on*1.5);set(4,COL.left,S.left.on*1.5);set(5,COL.right,S.right.on*1.5);
     const r=(i,c,k)=>{for(let j=0;j<3;j++)rl[i*3+j]=c[j]*k};r(0,[1,.94,.86],lampV*8+.12);r(1,[.75,.86,1],lampV*11+.6);r(2,COL.main,S.main.on*.42);r(3,COL.left,S.left.on*.42);r(4,COL.right,S.right.on*.42);r(5,COL.main,S.term.on*.35)}
   const bindT=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
@@ -254,10 +273,11 @@ async function run(start){
   function scene(t,mir){
     const flip=mir?-1:1;let u=pS.u;gl.useProgram(pS.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1fv(u.keys,press);gl.uniform1f(u.flip,flip);const eye=mir?[now.eye[0],-now.eye[1],now.eye[2]]:now.eye;envU(u,eye);
     gl.uniform1f(u.time,t);gl.uniform1f(u.mirror,mir?1:0);gl.uniform1f(u.led,S.temp.on);gl.uniform3fv(u.halo,power?haloC:[0,0,0]);gl.uniform3f(u.back,S.term.on,0,0);gl.uniform2f(u.res,rw,rh);
-    bindT(u.l0,tA,0);bindT(u.l1,tB,1);bindT(u.dec,tD,2);bindT(u.mir,mir?tA:rt.mir.t,3);gl.bindVertexArray(vS);gl.drawElements(gl.TRIANGLES,m.I.length-(mir?6:0),gl.UNSIGNED_INT,mir?24:0);
+    const kt=ghost?[.7,1.35,1.5]:[1.5,1.08,.675],ut=ghost?[.012,.036,.05]:[.05,.014,.002];gl.uniform3fv(u.kt,kt);gl.uniform3fv(u.ut,ut);const maps=()=>{bindT(u.l0,ed.tA,0);bindT(u.l1,ed.tB,1);bindT(u.dec,ed.tD,2);bindT(u.mir,mir?ed.tA:rt.mir.t,3);gl.bindVertexArray(ed.vao)};maps();gl.drawElements(gl.TRIANGLES,ed.solid-(mir?6:0),gl.UNSIGNED_INT,mir?24:0);const us=u;
     u=pG.u;gl.useProgram(pG.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);envU(u,eye);gl.uniform1f(u.time,t);
     for(const s of m.screens){gl.uniform1f(u.on,s.on);gl.uniform1f(u.dim,s.dimv===undefined?1:s.dimv);gl.uniform1f(u.refl,s.dimv===undefined?1:.1+.9*s.dimv);gl.uniform1f(u.lines,s.f.lines||0);gl.uniform1f(u.gain,s.f.gain||1.5);bindT(u.tex,s.t,0);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.ix.length,gl.UNSIGNED_SHORT,0)}
-    u=pZ.u;gl.useProgram(pZ.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);const z=m.zero;gl.uniform4f(u.zp,z.c[0],z.c[2],z.w,z.h);gl.uniform4f(u.zr,Math.cos(z.rot),Math.sin(z.rot),z.t,0);const k=.09+lampV*.95;gl.uniform3f(u.lit,k,k*.96,k*.92);gl.uniform1f(u.on,1);bindT(u.tex,zt,0);gl.bindVertexArray(vZ);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,16)}
+    u=pZ.u;gl.useProgram(pZ.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);const z=m.zero;gl.uniform4f(u.zp,z.c[0],z.c[2],z.w,z.h);gl.uniform4f(u.zr,Math.cos(z.rot),Math.sin(z.rot),z.t,0);const k=.09+lampV*.95;gl.uniform3f(u.lit,k,k*.96,k*.92);gl.uniform1f(u.on,1);bindT(u.tex,zt,0);gl.bindVertexArray(vZ);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,16);
+    if(ed.clear){u=us;gl.useProgram(pS.p);maps();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawElements(gl.TRIANGLES,ed.clear,gl.UNSIGNED_INT,ed.solid*4);gl.depthMask(true);gl.disable(gl.BLEND)}}
   function blit(p,src,dst,f){gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:rw,dst?dst.h:rh);gl.useProgram(p.p);bindT(p.u.tex,src,0);f&&f(p.u);gl.bindVertexArray(v0);gl.drawArrays(gl.TRIANGLES,0,3)}
   function draw(t){
     lights();gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
@@ -295,7 +315,9 @@ async function run(start){
   root.classList.add('ready');root.focus({preventScroll:true});hint.textContent=slim()?T('Touchez un écran · glissez pour tourner','Tap a screen · drag to look around'):T('Cliquez sur un écran · glissez pour tourner autour','Click a screen · drag to look around');later(9000,()=>hint.classList.add('gone'));
   boot();raf=requestAnimationFrame(frame);
   if(start&&NAMES.some(n=>n[0]===start))later(3200,()=>go(start));
-  return{go,close,S,cam:()=>now,info:()=>({place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project};
+  const won=()=>T('Cinq clés sur cinq : édition ghost débloquée','Five keys out of five: ghost edition unlocked');
+  if(reveal)later(4600,()=>morph(true,won()));
+  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project};
   }catch(e){close();throw e}
 }
 export const api=()=>live;

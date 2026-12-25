@@ -232,7 +232,6 @@
   .bcard .chips{margin-top:auto;padding-top:4px}
   .bcard .plinks{margin-top:6px}
   .brief-note{margin-top:18px;color:var(--text-dim);font-size:12.5px}
-  [data-theme="light"] .bcard h3{color:#16231c}
   @media(max-width:600px){.brief-grid{grid-template-columns:1fr}}
   .reveal{opacity:0;transform:translateY(26px);transition:.7s cubic-bezier(.2,.7,.2,1)}
   .reveal.in{opacity:1;transform:none}
@@ -294,17 +293,6 @@
   .lb-close{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:6px;border:1px solid var(--green-dim);background:#02160bdd;color:var(--green);font-family:var(--mono);font-size:15px;cursor:pointer;z-index:2;transition:.18s}
   .lb-close:hover{background:var(--green);color:#02160b}
   .lb-hint{position:absolute;bottom:0;left:0;right:0;text-align:center;font-family:var(--mono);font-size:11px;color:#cfe9da;background:linear-gradient(transparent,#02160bcc);padding:22px 10px 9px}
-
-  /* ---- thème clair (débloqué via les 5 clés) ---- */
-  :root[data-theme="light"]{--bg:#f6f4ec;--text:#16231c}
-  [data-theme="light"] .gridbg{opacity:.4}
-  [data-theme="light"] h1.name,
-  [data-theme="light"] .sec-title,
-  [data-theme="light"] .tl-item h3{color:#16231c}
-
-  /* ---- bouton bascule thème (masqué tant que non débloqué) ---- */
-  .theme-toggle{background:transparent;color:var(--text-dim);border:0;padding:5px 8px;font-size:15px;cursor:pointer;transition:.2s}
-  .theme-toggle:hover{color:var(--green)}
 
   /* ---- clés cachées ---- */
   .hidden-key{position:absolute;font-size:17px;opacity:0;pointer-events:none;transition:opacity .4s;cursor:pointer;filter:drop-shadow(0 0 6px #00ff66aa);z-index:5}
@@ -436,7 +424,6 @@
       <div class="lang">
         <button id="btn-fr" class="active" onclick="setLang('fr')">FR</button>
         <button id="btn-en" onclick="setLang('en')">EN</button>
-        <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" hidden title="Thème">🌗</button>
       </div>
       <button class="menu-toggle" onclick="document.getElementById('navlist').classList.toggle('open')">≡</button>
     </div>
@@ -1173,7 +1160,7 @@ const CMDS={
   contact:()=>print('<span class="c">✉</span> yasserchettour02@gmail.com\n<span class="c">⌥</span> github.com/yasser-ch\n<span class="c">in</span> linkedin.com/in/yasser-chettour-25b7aa292'),
   sudo:()=>print('[sudo] password for visitor: <span class="d">********</span>\n<span class="m">Nice try. 😏 Permission denied.</span>'),
   coffee:()=>print('<span class="a">      ( (\n       ) )\n    ........\n    |      |]\n    \\      /\n     `----\'</span>\n☕ brewing... a hacker runs on caffeine and curiosity.'),
-  matrix:()=>print('<span class="g">Wake up... 🟢 the digital rain has stopped. It is quieter now.</span>'),
+  matrix:()=>print('<span class="g">Wake up... 🟢 the rain is back behind this page. Slower, this time.</span>'),
   atlas:()=>print('<span class="a">   /\\_/\\\n  ( o.o )   meow.\n   > ^ <</span>\n<span class="g">Atlas</span> — black cat, full-time SOC supervisor. 🐈‍⬛\nDetects anomalies (and warm keyboards) with zero false negatives.'),
   cv:()=>{print('<span class="c">⇩</span> downloading <span class="g">CV_Yasser_Chettour.pdf</span> ...\n<span class="d">no download? </span><a href="assets/CV_Yasser_Chettour.pdf" download style="color:var(--cyan)">click here</a>');const a=document.createElement('a');a.href='assets/CV_Yasser_Chettour.pdf';a.download='';document.body.appendChild(a);a.click();a.remove();},
   clear:()=>{out.innerHTML='';},
@@ -1345,7 +1332,7 @@ function closeCert(){
   <div id="chestPanel" class="chest-panel" hidden>
     <div class="chest-panel-title" data-fr="CLÉS CACHÉES" data-en="HIDDEN KEYS">CLÉS CACHÉES</div>
     <ul id="chestList" class="chest-list"></ul>
-    <div id="chestReward" class="chest-reward" hidden data-fr="🎉 Thème clair débloqué — bascule en haut à droite" data-en="🎉 Light theme unlocked — toggle top right">🎉 Thème clair débloqué — bascule en haut à droite</div>
+    <button type="button" id="chestReward" class="hint-btn" onclick="CyGhost.enter()" hidden data-fr="▸ Ouvrir le cyberdeck ghost" data-en="▸ Open the ghost cyberdeck">▸ Ouvrir le cyberdeck ghost</button>
     <button id="hintBtn" class="hint-btn" onclick="showHint()" data-fr="💡 Besoin d'un indice ?" data-en="💡 Need a hint?">💡 Besoin d'un indice ?</button>
     <div id="hintText" class="hint-text"></div>
   </div>
@@ -1354,7 +1341,7 @@ function closeCert(){
   <div id="unlockDarkMask" class="unlock-dark-mask"></div>
   <div class="unlock-particles" id="unlockParticles"></div>
   <svg class="unlock-chest pixel" id="unlockChestSvg" viewBox="0 0 12 9"><use id="unlockChestUse" href="#chestClosed"/></svg>
-  <div class="unlock-text" id="unlockText" data-fr="THÈME CLAIR DÉVERROUILLÉ" data-en="LIGHT THEME UNLOCKED">THÈME CLAIR DÉVERROUILLÉ</div>
+  <div class="unlock-text" id="unlockText" data-fr="ÉDITION GHOST DÉVERROUILLÉE" data-en="GHOST EDITION UNLOCKED">ÉDITION GHOST DÉVERROUILLÉE</div>
 </div>
 <script>
 (function(){
@@ -1370,7 +1357,7 @@ function closeCert(){
   var chestBtn=document.getElementById('chestBtn'),chestIcon=document.getElementById('chestIcon'),
       chestCount=document.getElementById('chestCount'),chestList=document.getElementById('chestList'),
       chestPanel=document.getElementById('chestPanel'),chestReward=document.getElementById('chestReward'),
-      themeToggle=document.getElementById('themeToggle'),hintBtn=document.getElementById('hintBtn'),
+      hintBtn=document.getElementById('hintBtn'),
       hintText=document.getElementById('hintText');
 
   var KEY_SVG='<svg class="pixel" viewBox="0 0 9 13" style="width:100%;height:100%"><use href="#pixelKey"/></svg>';
@@ -1392,16 +1379,6 @@ function closeCert(){
     }
     if(found.length===0 && !sessionStorage.getItem('ych_chest_seen')){chestBtn.classList.add('pulse');}
   }
-
-  function applyTheme(mode){
-    document.documentElement.setAttribute('data-theme',mode);
-    localStorage.setItem('ych_theme_pref',mode);
-  }
-
-  window.toggleTheme=function(){
-    var cur=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
-    applyTheme(cur);
-  };
 
   window.toggleChestPanel=function(){
     chestPanel.hidden=!chestPanel.hidden;
@@ -1461,34 +1438,14 @@ function closeCert(){
     }
   }
 
-  function circleReveal(cx, cy, duration, onDone){
-    var mask=document.getElementById('unlockDarkMask');
-    var maxR=Math.hypot(innerWidth, innerHeight);
-    var start=null;
-    function frame(ts){
-      if(!start) start=ts;
-      var t=Math.min((ts-start)/duration, 1);
-      var e=t<0.5 ? 2*t*t : -1+(4-2*t)*t; // easeInOutQuad
-      var r=e*maxR*1.08;
-      var g='radial-gradient(circle at '+cx+'px '+cy+'px, transparent 0px, transparent '+r+'px, black '+(r+2)+'px, black '+(maxR*2.2)+'px)';
-      mask.style.webkitMaskImage=g;
-      mask.style.maskImage=g;
-      if(t<1) requestAnimationFrame(frame); else if(onDone) onDone();
-    }
-    requestAnimationFrame(frame);
-  }
-
   function bigUnlock(){
     var overlay=document.getElementById('unlockOverlay');
     var pContainer=document.getElementById('unlockParticles');
     var chestSvg=document.getElementById('unlockChestSvg');
     var chestUse=document.getElementById('unlockChestUse');
-    var darkMask=document.getElementById('unlockDarkMask');
     chestUse.setAttribute('href','#chestClosed');
     chestSvg.classList.remove('popped');
     overlay.classList.remove('show','text-show');
-    darkMask.style.webkitMaskImage='none';
-    darkMask.style.maskImage='none';
     overlay.hidden=false;
     var cx=innerWidth/2, cy=innerHeight/2-30; // point d'origine : la bouche du coffre
     requestAnimationFrame(function(){
@@ -1500,15 +1457,12 @@ function closeCert(){
       chestUse.setAttribute('href','#chestOpen');
       chestSvg.classList.add('popped');
       burst(cx,cy,35,['#ffb000','#ffd466','#7de8c0']);
-      applyTheme('light'); // masqué sous le voile sombre, révélé par le trou qui grandit
-      circleReveal(cx, cy, 900);
     }, 520);
     setTimeout(function(){ overlay.classList.add('text-show'); }, 1500);
     setTimeout(function(){
       overlay.classList.remove('show','text-show');
       setTimeout(function(){
         overlay.hidden=true; pContainer.innerHTML='';
-        darkMask.style.webkitMaskImage='none'; darkMask.style.maskImage='none';
       }, 450);
     }, 2900);
   }
@@ -1552,10 +1506,10 @@ function closeCert(){
       if(found.length>=5 && !unlocked){
         unlocked=true;
         localStorage.setItem('ych_theme_unlocked','1');
-        themeToggle.hidden=false;
         setTimeout(function(){
+          if(window.CyDeck&&CyDeck.isOpen()) return CyGhost.reveal();
           bigUnlock();
-          setTimeout(function(){chestPanel.hidden=false;}, 2800);
+          setTimeout(function(){CyGhost.reveal();}, 3300);
         }, 150);
       }
     }
@@ -1625,10 +1579,7 @@ function closeCert(){
 
   // init
   renderChest();
-  if(unlocked){
-    applyTheme(localStorage.getItem('ych_theme_pref')||'light');
-    themeToggle.hidden=false;
-  }
+  localStorage.removeItem('ych_theme_pref'); // ancien thème clair
   window.chestWidget=document.getElementById('chestWidget');
 })();
 </script>
@@ -1669,6 +1620,7 @@ function closeCert(){
 <script src="cyber-fx.js"></script>
 <script src="cyber-device.js"></script>
 <script src="calm.js"></script>
+<script src="rain.js"></script>
 <script>
 function openShot(){
   var lb=document.getElementById('lightbox'),im=document.getElementById('lbImg');if(!lb||!im)return;

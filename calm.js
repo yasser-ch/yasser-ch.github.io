@@ -30,12 +30,23 @@
   /* vue cyberdeck : chargée seulement si on y entre */
   var cta=document.querySelector('.hero-cta'),dk=document.createElement('button');dk.type='button';dk.id='deckBtn';dk.className='deck-in';
   painters.push(function(){dk.textContent=T('Entrer dans le cyberdeck','Enter the cyberdeck')});painters[painters.length-1]();cta.after(dk);
-  var enter=function(to){
+  var enter=function(to,reveal){
     if(dk.disabled)return;dk.disabled=true;
     if(!$('deckCss')){var l=document.createElement('link');l.id='deckCss';l.rel='stylesheet';l.href='deck/deck.css';document.head.appendChild(l)}
-    import('./deck/deck.js').then(function(d){window.CyDeck=d;return d.open(to)}).catch(function(e){console.warn(e);dk.textContent=T('La 3D n’est pas disponible sur cet appareil','3D is not available on this device')}).then(function(){dk.disabled=false});
+    import('./deck/deck.js').then(function(d){window.CyDeck=d;return d.open(to,reveal)}).catch(function(e){console.warn(e);dk.textContent=T('La 3D n’est pas disponible sur cet appareil','3D is not available on this device')}).then(function(){dk.disabled=false});
   };
   dk.addEventListener('click',function(){enter()});
+  /* édition ghost : la récompense des cinq clés, et une commande secrète du terminal */
+  var inDeck=function(){return window.CyDeck&&CyDeck.isOpen()&&CyDeck.api().ghost?CyDeck.api():null};
+  window.CyGhost={
+    enter:function(){localStorage.setItem('ych_deck','ghost');var d=inDeck();d?d.ghost(true):enter()},
+    reveal:function(){var d=inDeck();d?d.ghost(true,true):enter(null,true)}
+  };
+  CMDS.ghost=function(){
+    var n=JSON.parse(localStorage.getItem('ych_keys')||'[]').length;
+    if(localStorage.getItem('ych_theme_unlocked')!=='1')return print('<span class="m">'+n+'/5 keys.</span> <span class="d">Something is still locked in here.</span>');
+    print('<span class="c">switching shell...</span>');var d=inDeck();setTimeout(function(){d?d.ghost():CyGhost.enter()},500);
+  };
   addEventListener('deckclose',function(){setTimeout(function(){dk.focus({preventScroll:true})},0)});
   var hash=function(){var h=location.hash.match(/^#deck(?:-(\w+))?$/);if(h)enter(h[1])};addEventListener('hashchange',hash);hash();
 })();

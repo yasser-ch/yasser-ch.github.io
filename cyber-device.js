@@ -148,8 +148,8 @@
       if(i<n){x.fillStyle=P[0];var o=still?0:Math.sin(t*2.4+i)*2;x.fillRect(kx+15,54+o,16,14);x.fillStyle=P[3];x.fillRect(kx+20,58+o,6,6);x.fillStyle=P[0];x.fillRect(kx+21,68+o,4,24);x.fillRect(kx+25,80+o,6,3);x.fillRect(kx+25,87+o,6,3)}
       else text('?',kx+23,58,P[2],32,'center');
     }
-    if(n>=5){text(T('TOUTES TROUVEES.','ALL FOUND.'),8,114,P[0]);text(T('THEME CLAIR DEBLOQUE','LIGHT THEME UNLOCKED'),8,130)}
-    else{text(T('CINQ CLES DORMENT DANS LA PAGE.','FIVE KEYS SLEEP IN THIS PAGE.'),8,114);text(T('TROUVEZ-LES : THEME CLAIR','FIND THEM ALL FOR THE'),8,130);text(T('EN RECOMPENSE.','LIGHT THEME.'),8,146)}
+    if(n>=5){text(T('TOUTES TROUVEES.','ALL FOUND.'),8,114,P[0]);text(T('CYBERDECK GHOST DEBLOQUE','GHOST CYBERDECK UNLOCKED'),8,130)}
+    else{text(T('CINQ CLES DORMENT DANS LA PAGE.','FIVE KEYS SLEEP IN THIS PAGE.'),8,114);text(T('TROUVEZ-LES : UN CYBERDECK','FIND THEM ALL FOR A'),8,130);text(T('RARE EN RECOMPENSE.','RARE CYBERDECK.'),8,146)}
   }
   var pick=0,pickAt=0,ids=[1,2,3,4,5,6,7,8,9];
   var blip=function(i){var a=i*2.399+.5,r=22+((i*37)%40);return[78+Math.cos(a)*r,98+Math.sin(a)*r,a]};

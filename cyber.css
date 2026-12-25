@@ -143,7 +143,10 @@ button.btn{font-family:var(--mono);line-height:inherit}
 /* projets : trois mis en avant */
 #projects:not(.all) .pcard.calm-extra,#projects:not(.all) .pf-count{display:none}
 /* cartes sombres même en thème clair : les outils doivent rester lisibles */
-[data-theme="light"] .skills-grid .chip{color:#cfe9da}[data-theme="light"] .skills-grid .chip:hover{color:#02160b}
+
 /* entrée de la vue cyberdeck */
 .deck-in{display:block;margin-top:22px;font:600 14px var(--mono);color:#ff8a3c;background:none;border:1px solid #7a3a12;border-radius:4px;padding:10px 16px;cursor:pointer;transition:.18s}
 .deck-in:hover{background:#ff6a14;color:#160700;border-color:#ff6a14}.deck-in:disabled{opacity:.6;cursor:wait}
+/* pluie de fond : visible dans les marges, discrète derrière le texte */
+#rain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.36;-webkit-mask-image:linear-gradient(90deg,#000,#0005 24%,#0005 76%,#000);mask-image:linear-gradient(90deg,#000,#0005 24%,#0005 76%,#000)}
+@media(max-width:760px){#rain{opacity:.15;-webkit-mask-image:none;mask-image:none}}

@@ -72,3 +72,4 @@ html.deck-on body>:not(#deck):not(dialog):not(.lb):not(.key-fly):not(.particle){
 .sheet .photo-stack{flex-direction:column}
 .sheet .contact-links{align-content:start}
 @media(max-width:760px){.dk-hint{width:max-content}}
+.dk-bar .dk-g{border-left:1px solid #2a2f34;border-radius:0 6px 6px 0;margin-left:4px}.dk-bar .dk-g[aria-pressed=true]{color:#a9ecff}
