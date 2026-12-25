@@ -31,8 +31,6 @@
 .dv button.dv-b:active{background:#0000004d;box-shadow:inset 0 2px 6px #000a}
 .dv button:focus-visible{outline:2px solid #22e0ff;outline-offset:2px}.dv .dv-menu button:focus-visible{outline-offset:-2px}
 .dv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-/* les lignes d'écran de la page s'effacent devant l'appareil */
-.scanlines{transition:opacity .5s}.dv-on .scanlines{opacity:.25}
 
 /* ---- petits boutons partagés ---- */
 .cy-btn{font-family:var(--mono);font-size:12px;font-weight:700;color:#cfe9da;background:#0d1418;border:1px solid #1f5a3b;border-radius:4px;padding:8px 13px;cursor:pointer;transition:.18s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
@@ -129,3 +127,29 @@ button.btn{font-family:var(--mono);line-height:inherit}
 }
 @media(max-width:609px){#skCats [data-c="-1"]{display:none}}
 .snd-btn.wait{border-color:#ffb000}.snd-btn.wait i{background:#ffb000}
+
+/* ---- présentation épurée : l'essentiel d'abord, le reste à la demande ---- */
+.sec-cmd{display:none}.gridbg{opacity:.3}
+/* accueil */
+.hero .tagline{max-width:46ch}
+.hero-cta a[data-cv],.hero-cta a[href="#contact"]{border:0;background:none;padding:6px 2px;text-decoration:underline;text-underline-offset:4px;box-shadow:none}
+/* compétences */
+#skills{display:flex;flex-direction:column}
+#skills .skills-grid{display:grid!important}#skView{display:none!important}
+#skills.calm-info #skView{display:block!important;order:3;margin-top:16px}#skills.calm-info .sk-head{display:none}
+#skills.calm-explore #skView{display:block!important;order:3;margin-top:0}#skills.calm-explore .sk-head{display:flex}#skills.calm-explore .skills-grid{display:none!important}
+.calm-btn{display:block;margin:18px auto 0;font-family:var(--mono);font-size:13px;color:var(--green);background:none;border:1px solid var(--green-dim);border-radius:4px;padding:9px 16px;cursor:pointer;order:2}
+.calm-btn:hover{background:var(--green);color:#02160b}
+/* projets repliés */
+.pcard:not(.open)>*:not(.ptop):not(h3):not(.psub):not(p):not(.plinks):not(.calm-more){display:none!important}
+.pcard:not(.open)>p~p{display:none}
+.pcard:not(.open)>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px}
+.pcard.has-shape:not(.open){padding-right:26px;min-height:0}
+.calm-more{font-family:var(--mono);font-size:12.5px;color:var(--cyan);background:none;border:0;padding:8px 0 0;cursor:pointer;display:block}
+#projects:not(.all) .pcard.calm-extra,#projects:not(.all) .pf-count{display:none}
+/* dépôts et terrain de jeu */
+#github:not(.open) .sec-head~* .gh-card,#github:not(.open) #ghGrid,#github:not(.open) .gh-grid{display:none!important}
+body:not(.calm-play) #spot,body:not(.calm-play) #terminal-zone{display:none!important}
+.calm-lab{text-align:center;padding:30px 0 50px}.calm-lab p{color:var(--text-dim);font-size:14px;margin-bottom:4px}
+/* cartes sombres même en thème clair : les outils doivent rester lisibles */
+[data-theme="light"] .skills-grid .chip{color:#cfe9da}[data-theme="light"] .skills-grid .chip:hover{color:#02160b}

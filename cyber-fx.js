@@ -157,10 +157,10 @@
     }
     btn.addEventListener('click',function(e){e.stopPropagation();set(!on,true)});
     document.addEventListener('visibilitychange',function(){if(ac&&on)document.hidden?ac.suspend():ac.resume()});
-    /* musique activée d'office, sauf si le visiteur l'a coupée. Les navigateurs bloquent le son
+    /* musique coupée d'office : elle ne revient que chez un visiteur qui l'a allumée. Les navigateurs bloquent le son
        avant un premier geste : si c'est le cas, elle démarre au premier clic ou à la première touche. */
     var pref;try{pref=localStorage.getItem('ych_music')}catch(e){}
-    if(pref!=='0'){
+    if(pref==='1'){
       waiting=true;btn.classList.add('wait');
       var first=function(e){
         if(e&&e.isTrusted&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
