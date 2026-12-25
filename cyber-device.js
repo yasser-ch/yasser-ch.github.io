@@ -10,7 +10,7 @@
   /* phosphore : [clair, moyen, sombre, fond, petites étiquettes] */
   var PH=[['#ffc45c','#ff9d1c','#8a4a08','#1b0d02','#d18a22'],['#b6ff9a','#3dff6e','#12702e','#02140a','#2fc45b'],['#b5f4ff','#22d3ff','#0b5f7a','#021119','#1fa3cc']];
   var STYLES=[['ASCII','ASCII'],['TRAME','DITHER'],['PHOTO','PHOTO']];
-  var ph=1,style=0,page=0,power='off',since=0,now=0,toast='',toastEnd=0,noise=0,granted=false;
+  var ph=2,style=0,page=0,power='off',since=0,now=0,toast='',toastEnd=0,noise=0,granted=false;
   var P;
   var fx=function(n){S.play(n)};
   var ease=function(t){return t<0?0:t>1?1:t*t*(3-2*t)};
