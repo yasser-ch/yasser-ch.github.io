@@ -24,7 +24,7 @@ export function messi(k){
   const at=(u,v)=>g[Math.round(v*nv)*(nu+1)+Math.round(u*nu)];
   k.patch((u,v)=>{const p=at(u,v),n=norm(p[0]*.05+(p[4]-.5)*.7,1,p[2]*.05+(p[4]*7%1-.5)*.7);return[p[0],p[1],p[2],...n]},nu,nv,{c:[.035,.095,.018],r:.7,d:5,lod:1,col:(u,v)=>{const p=at(u,v),t=Math.min(1,p[3]*2.6);return[.012+.075*t+.03*p[4]*t,.04+.17*t,.008+.022*t]}});
   /* le joueur */
-  const img=k.decal(W,H,{img:'deck/guests/messi.webp'});
+  const img=k.decal(W,H,{img:'deck/guests/messi.webp?v=48ffb331'});
   k.at(0,1,.35,()=>A.forEach((m,q)=>{const[nu,nv]=m,{P,N,w}=G[q],f=(u,v)=>{const x=u*nu,y=v*nv,i=Math.min(nu-1,x|0),j=Math.min(nv-1,y|0),a=x-i,b=y-j,o=j*w+i,s=(g,t,c)=>(g[o*t+c]*(1-a)+g[(o+1)*t+c]*a)*(1-b)+(g[(o+w)*t+c]*(1-a)+g[(o+w+1)*t+c]*a)*b;return[s(P[0],1,0)*S,s(P[1],1,0)*S,s(P[2],1,0)*S,...norm(s(N,3,0),s(N,3,1),s(N,3,2))]};
     k.patch(f,nu,nv,{c:m.slice(9),r:m[7],d:m[8],dec:img,solid:1,lod:1,sub:[m[3]/W,m[4]/H,m[5]/W,m[6]/H]})}));
 }

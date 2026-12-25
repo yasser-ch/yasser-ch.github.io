@@ -135,8 +135,14 @@ async function run(start,reveal){
   const zi=await Promise.all([img('assets/ych-zero.webp'),...['700 40px "Chakra Petch"','600 20px "JetBrains Mono"','400 20px VT323'].map(f=>document.fonts.load(f).catch(()=>{}))]).then(r=>r[0]);
   /* une édition = sa géométrie, sa lumière, ses étiquettes */
   const made={};
+  /* le cache a gardé une ancienne partie du code : on la renouvelle, puis on recharge une seule fois */
+  async function resync(k){
+    try{if(localStorage.getItem('ych_deck_sync')===k)return;localStorage.setItem('ych_deck_sync',k)}catch{return}
+    await Promise.all([...new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/\/deck\/[^?]*\.js$/.test(u)))].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));
+    history.replaceState(null,'','#deck');location.reload();await new Promise(()=>{});
+  }
   async function edition(g,m){
-    if(made[g])return made[g];const n=g?'light-ghost':'light',[li,sc]=await Promise.all([img(new URL(n+'.webp',import.meta.url).href),import('./'+n+'.js')]);m=m||build(g);
+    if(made[g])return made[g];m=m||build(g);const n=g?'light-ghost':'light',[li,sc]=await Promise.all([img(new URL(n+'.webp?'+m.sig,import.meta.url).href),import('./'+n+'.js?'+m.sig)]);if(sc.SIG!==m.sig)await resync(m.sig+sc.SIG);
     const W=m.LM,c2=document.createElement('canvas');c2.width=W*3;c2.height=W*2;const k2=c2.getContext('2d',{willReadFrequently:true});k2.drawImage(li,0,0);
     const A=new Uint8Array(W*W*4),B=new Uint8Array(W*W*4);
     for(let k=0;k<6;k++){const d=k2.getImageData(k%3*W,(k/3|0)*W,W,W).data,o=k<4?A:B,q=k<4?k:k-4;for(let i=0;i<W*W;i++)o[i*4+q]=d[i*4]}

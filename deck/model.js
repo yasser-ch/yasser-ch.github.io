@@ -309,7 +309,9 @@ export function build(ghost){
   if(top>LM)throw Error('light map '+top);
   const L=new Float32Array(UV.length);
   for(let i=0;i<VC.length;i++){const c=charts[VC[i]];L[i*2]=(c.x+.5+UV[i*2]*(c.tu-1))/LM;L[i*2+1]=(c.y+.5+UV[i*2+1]*(c.tv-1))/LM}
-  return{AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
+  /* empreinte de la mise en page des lumières : une forme et une lumière d'âges différents ne se mélangent jamais */
+  let sig=2166136261;const mixIn=v=>{sig=Math.imul(sig^v,16777619)>>>0};for(const c of charts){mixIn(c.x);mixIn(c.y);mixIn(c.tu);mixIn(c.tv)}for(const ch of JSON.stringify(ITEMS.map(i=>[i.id,i.at,i.rot])))mixIn(ch.charCodeAt(0));sig=sig.toString(36);
+  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
     /* sources : centre, demi-axes ; partagées avec le calcul hors ligne et les reflets */
     lamps:[{c:[-38,66,44],x:[22,0,14],y:[-5.4,14.5,8.5],p:1},{c:[62,48,-34],x:[7,0,13],y:[-6,15,3],p:.8}]};
 }
