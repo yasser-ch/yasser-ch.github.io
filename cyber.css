@@ -142,9 +142,5 @@ button.btn{font-family:var(--mono);line-height:inherit}
 .calm-btn:hover{background:var(--green);color:#02160b}
 /* projets : trois mis en avant */
 #projects:not(.all) .pcard.calm-extra,#projects:not(.all) .pf-count{display:none}
-/* dépôts et terrain de jeu */
-#github:not(.open) .sec-head~* .gh-card,#github:not(.open) #ghGrid,#github:not(.open) .gh-grid{display:none!important}
-body:not(.calm-play) #spot,body:not(.calm-play) #terminal-zone{display:none!important}
-.calm-lab{text-align:center;padding:30px 0 50px}.calm-lab p{color:var(--text-dim);font-size:14px;margin-bottom:4px}
 /* cartes sombres même en thème clair : les outils doivent rester lisibles */
 [data-theme="light"] .skills-grid .chip{color:#cfe9da}[data-theme="light"] .skills-grid .chip:hover{color:#02160b}

@@ -1,4 +1,4 @@
-/* Présentation épurée : liste de compétences d'abord, trois projets mis en avant, jeux à la demande. */
+/* Présentation épurée : liste de compétences d'abord, trois projets mis en avant. */
 (function(){
   'use strict';
   var $=function(i){return document.getElementById(i)};
@@ -27,18 +27,4 @@
   pr.appendChild(button('Voir les 6 autres projets','Show the other 6 projects','Afficher moins','Show fewer',function(){return pr.classList.contains('all')},function(){
     pr.classList.toggle('all');pr.querySelectorAll('.pcard').forEach(function(c){c.classList.add('in')})}));
   $('projFilters').addEventListener('click',function(e){var f=e.target.dataset.f;if(f&&f!=='all'){pr.classList.add('all');pr.querySelectorAll('.pcard').forEach(function(c){c.classList.add('in')});painters.forEach(function(p){p()})}});
-  var gh=$('github');
-  (gh.querySelector('.wrap')||gh).appendChild(button('Afficher les dépôts','Show repositories','Masquer les dépôts','Hide repositories',function(){return gh.classList.contains('open')},function(){gh.classList.toggle('open')}));
-  /* terrain de jeu */
-  var lab=document.createElement('div');lab.className='calm-lab';
-  var p=document.createElement('p');painters.push(function(){p.textContent=T('Envie de jouer ? Repérez la menace et fouillez le terminal.','Fancy a game? Spot the threat and dig through the terminal.')});painters[painters.length-1]();
-  lab.appendChild(p);
-  lab.appendChild(button('Ouvrir le terrain de jeu','Open the playground','Fermer le terrain de jeu','Close the playground',function(){return document.body.classList.contains('calm-play')},function(){
-    document.body.classList.toggle('calm-play');document.querySelectorAll('#spot .reveal,#terminal-zone .reveal').forEach(function(c){c.classList.add('in')})}));
-  $('spot').before(lab);
-  /* un lien vers le terminal ouvre d'abord le terrain de jeu */
-  var inLab=function(h){return h==='#spot'||h==='#terminal-zone'};
-  function openLab(h){if(!document.body.classList.contains('calm-play'))lab.querySelector('button').click();var t=$(h.slice(1));setTimeout(function(){t.scrollIntoView()},0)}
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&inLab(a.getAttribute('href')))openLab(a.getAttribute('href'))},true);
-  if(inLab(location.hash))openLab(location.hash);
 })();
