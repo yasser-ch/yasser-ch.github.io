@@ -45,21 +45,21 @@ export function guest({root,T,fx,back}){
   }
 
   const date=s=>{if(!s)return'';const[d,h]=s.split(' ');return new Date(d+'T12:00:00').toLocaleDateString(T('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'})+(h?T(' à ',' at ')+h:'')};
-  let flip=null;
+  let flip=null,turn=null;
   const clear=()=>{tune&&tune.drop();tune=null;card&&card.remove();card=null};
   function make(it){
     clear();const[d,b]=dialog('~/desk/'+it.id);card=d;d.of=it;d.classList.add('dk-side');b.append(el('h2','',it.name));
     b.append(el('p','',it.desc));
     const dl=el('dl','dk-meta');for(const[k,v]of[[T('Proposé par','Submitted by'),it.by],[T('Envoyé le','Sent on'),date(it.submitted)],[T('Ajouté le','Added on'),date(it.approved)]])dl.append(el('dt','',k),el('dd','',v));
-    b.appendChild(dl);if(it.song){tune=song(it.song);b.append(tune.box)}const s=tune;d.addEventListener('close',()=>{d.of=null;
+    b.appendChild(dl);flip=null;turn=null;if(it.top){flip=el('button','cy-btn dk-flip');flip.type='button';flip.onclick=()=>turn&&turn();b.appendChild(flip);side(0)}if(it.song){tune=song(it.song);b.append(tune.box)}const s=tune;d.addEventListener('close',()=>{d.of=null;
       /* avec une chanson, la fiche s'efface en même temps que le son au lieu de disparaître d'un coup */
       if(s&&s.playing()){d.inert=true;d.classList.remove('come');d.classList.add('bye');d.show();s.leave(1300,()=>d.remove())}else{s&&s.drop();d.remove()}back()});
   }
   const ours=it=>card&&card.of===it;
   /* objet à chanson : la fiche apparaît pendant que la caméra avance, la musique monte avec elle */
   function prepare(it){if(!it){if(card&&card.of)clear();return}if(!it.song)return;if(!ours(it))make(it);if(!card.open){card.classList.add('come');card.showModal();tune.arrive()}}
-  function open(it,turn){
-    if(!ours(it))make(it);flip=null;if(turn){flip=el('button','cy-btn dk-flip');flip.type='button';flip.onclick=turn;card.lastChild.appendChild(flip);side(0)}
+  function open(it,go){
+    if(!ours(it))make(it);turn=go;
     if(!card.open){card.showModal();tune&&tune.arrive();fx('open')}
   }
 
