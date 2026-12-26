@@ -59,7 +59,7 @@ export function guest({root,T,fx,back}){
   return{
     paint,open,side,
     hover(it){if(it===cur)return;cur=it;tag.hidden=!it;if(it){tag.textContent='';tag.appendChild(el('b','',it.short||it.name));fx('tick')}},
-    tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`},
+    tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);const w=tag.firstChild.offsetWidth/2+8;/* l'étiquette ne sort jamais de l'écran */tag.style.transform=`translate(${Math.max(w,Math.min(root.clientWidth-w,x)).toFixed(1)}px,${y.toFixed(1)}px)`},
     dispose(){back=()=>{};form&&form.remove();card&&card.remove()}
   };
 }
