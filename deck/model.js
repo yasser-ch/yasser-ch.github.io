@@ -290,7 +290,7 @@ export function build(ghost){
   const lathe=(pr,o)=>{const n=pr.length-1,c=(t,k)=>{t=Math.min(n-1e-6,Math.max(0,t));const i=t|0,f=t-i,a=pr[Math.max(0,i-1)][k],b=pr[i][k],e=pr[i+1][k],d=pr[Math.min(n,i+2)][k];return .5*(2*b+(e-a)*f+(2*a-5*b+4*e-d)*f*f+(3*b-a-3*e+d)*f*f*f)};
     patch((u,v)=>{const a=u*Math.PI*2+Math.PI/* couture au dos */,t=v*n,R=Math.max(0,c(t,0)),y=c(t,1),dr=c(t+.02,0)-c(t-.02,0),dy=c(t+.02,1)-c(t-.02,1),q=norm([Math.sin(a)*dy,-dr,Math.cos(a)*dy]);return[Math.sin(a)*R,y,Math.cos(a)*R,...q]},o.n||32,o.seg||n*6,{d:2.5,...o})};
   const kit={at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,magic:1,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
-  const part={};for(const it of ITEMS){const a=[Lo.length,F.length];at(...it.at,()=>it.make(kit),0,it.rot||0);part[it.id]=[...a,Lo.length,F.length]}
+  const part={},vr={};for(const it of ITEMS){const a=[Lo.length,F.length],v0=P.length/3;at(...it.at,()=>it.make(kit),0,it.rot||0);part[it.id]=[...a,Lo.length,F.length];vr[it.id]=[v0,P.length/3]/* ses points, pour pouvoir le soulever */}
   /* polaroid d'Atlas */
   at(-30,.06,18.6,()=>{box(8.4,.1,10,.02,{c:hex(0xe6e2d8),r:.5,d:4});at(0,.062,-.75,()=>quad(7.2,7.2,{c:hex(0xe6e2d8),r:.25,d:4,dec:decal(400,400,'atlas')}),-Math.PI/2);
     label(0,.062,3.85,6.6,1.25,decal(330,62,(x,w,h)=>{x.fillStyle='#1b1d20';x.font='italic 600 31px '+MONO;x.textAlign='center';x.fillText('Atlas, SOC lead',w/2,40)}),{c:hex(0xe6e2d8),r:.5},1)},0,.33);
@@ -312,7 +312,7 @@ export function build(ghost){
   for(let i=0;i<VC.length;i++){const c=charts[VC[i]];L[i*2]=(c.x+.5+UV[i*2]*(c.tu-1))/LM;L[i*2+1]=(c.y+.5+UV[i*2+1]*(c.tv-1))/LM}
   /* empreinte de la mise en page des lumières : une forme et une lumière d'âges différents ne se mélangent jamais */
   let sig=2166136261;const mixIn=v=>{sig=Math.imul(sig^v,16777619)>>>0};for(const c of charts){mixIn(c.x);mixIn(c.y);mixIn(c.tu);mixIn(c.tv)}for(const ch of JSON.stringify(ITEMS.map(i=>[i.id,i.at,i.rot])))mixIn(ch.charCodeAt(0));sig=sig.toString(36);
-  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J,GL,GF,MG].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,clear:J.length,part,gem:[GL.length,GF.length],magic:MG.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
+  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J,GL,GF,MG].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,clear:J.length,part,vr,gem:[GL.length,GF.length],magic:MG.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
     /* sources : centre, demi-axes ; partagées avec le calcul hors ligne et les reflets */
     lamps:[{c:[-38,66,44],x:[22,0,14],y:[-5.4,14.5,8.5],p:1},{c:[62,48,-34],x:[7,0,13],y:[-6,15,3],p:.8}]};
 }

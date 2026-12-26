@@ -1,5 +1,6 @@
 /* Mise en scène d'un objet ouvert : ce qui tombe autour de lui. Tout est calculé sur la carte graphique à partir du temps, rien n'est stocké.
    day : le soleil d'ALPENGLOW fait le tour de son anneau, la lumière change avec lui. Une journée dure 31 s, comme le passage de sa chanson.
+   spell : la baguette lance son sort, une lueur monte jusqu'à la pointe et les objets voisins s'élèvent. steam : le tajine vient d'être servi.
    confetti : ciel, blanc et or, qui voltigent, se posent sur le bureau puis s'effacent. snow : une petite tempête, avec des rafales. */
 /* étapes : angle sur l'anneau, soleil (force, couleur), lampe de musée (force, couleur), cime, centre de la légende par rapport à l'astre */
 const DAY=[
@@ -19,12 +20,27 @@ function day(it,T){
     n=e<.5?A:B,on=n===DAY[5]?0:Math.max(0,1-Math.min(e,1-e)*5),na=n.a*Math.PI/180;
   return{sun:put(Math.cos(r)*5.2,Math.sin(r)*5.2),k:mix(A.k,B.k,i===4?Math.min(1,e*1.8):i===5?Math.max(0,e*1.8-.8):e),c:m('c'),f:mix(A.f,B.f,e),t:m('t'),p:m('p'),
     home:put(Math.cos(DAY[0].a*Math.PI/180)*5.2,Math.sin(DAY[0].a*Math.PI/180)*5.2),name:put(Math.cos(na)*5.2+n.l[0],Math.sin(na)*5.2+n.l[1]),on}}
-export const SHOWS={day:{k:2,n:1,box:[0,0,0],day},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
+/* le sort, une seule fois : la lueur suit la spirale des bits, éclate à la pointe, les voisins s'élèvent un moment, redescendent, et le calme revient */
+const CLIMB=4.8,RISE=2.4,FLOAT=3.6,DOWN=2.8,clamp=t=>Math.max(0,Math.min(1,t));
+/* même courbe que les bits dans wand.js, puis un tour de plus qui se resserre jusqu'à la pointe ; la même en GLSL plus bas, pour la traîne */
+const coil=t=>{const w=clamp(t)*1.32,m=Math.min(w,.85),a=-1.9+w*10.807,e=ss(clamp((w-.8)/.52)),r=(1.5+.45*Math.sin(m*7+1))*Math.pow(Math.sin(Math.PI*(.06+m*.9)),.42)*(1-e);return[Math.sin(a)*r-.35*e,mix(1.88+11*w+.55*Math.sin(w*8+2),15.55,e),Math.cos(a)*r]};
+/* pour une ancienne copie de deck.js encore en cache, qui attend toujours ces champs */
+const OLD={p:[1,.5,.36],home:[0,-99,0],name:[0,-99,0],on:0};
+function spell(it,T){
+  T=Math.max(0,T);const c=Math.cos(it.rot),s=Math.sin(it.rot),q=T/CLIMB,u=q<1?q*(.55+.45*q):1+(q-1)*1.4,[x,y,z]=coil(u),b=T-CLIMB,boom=b>0?Math.exp(-b*1.6)*clamp(1-(b-2.5)/1.5):0,
+    end=CLIMB+RISE+FLOAT,lift=ss(clamp((b-.1)/RISE))*(1-ss(clamp((T-end)/DOWN))),on=ss(clamp(T/1.2))*(1-ss(clamp((T-end-.6)/3)));
+  return{...OLD,sun:[it.at[0]+x*c+z*s,y,it.at[2]-x*s+z*c],k:b>0?2.6*boom:.8*ss(clamp(T/.6)),c:[.16,1,.46],f:mix(1,.42,on),t:[mix(1,.72,on),mix(.93,1,on),mix(.82,.84,on)],dusk:mix(.68,.8,on),flare:boom,trail:[u,c,s],
+    who:['jonsnow','tajine'],lift,up:i=>lift*(2.6+.28*Math.sin(T*.9+i*2.1)),tilt:i=>lift*(.055*Math.sin(T*.62+i*1.7)+(i?-.05:.04))}}
+/* tout juste servi : une braise invisible devant le plat, qui vacille */
+function served(it,T){const w=Math.sin(T*7.3)*.5+Math.sin(T*11.9+1)*.3+Math.sin(T*3.1+2)*.6,k=1+.13*w;
+  return{...OLD,sun:[it.at[0]-3.4+.25*Math.sin(T*2.3),1.5+.2*w,it.at[2]+7.2],k:1.9*k,c:[1,.42,.12],f:.92,t:[1,.86,.66],glint:[it.at[0]-1.5+.9*Math.sin(T*.8),9+.5*w,it.at[2]-11+.8*Math.cos(T*.63),k]}}
+export const SHOWS={day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
 export const PVS=`#version 300 es
-uniform mat4 VP;uniform float age,flip,amt,kind;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc;out vec3 c;out vec2 U;flat out float A;
+uniform mat4 VP;uniform float age,flip,amt,kind;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc,tone,trail;out vec3 c;out vec2 U;flat out float A;
 float h(float n){return fract(sin(n*91.345+2.17)*47453.5453);}
 /* dans le faisceau, on brille ; dehors, on se devine */
 float beam(vec3 p){vec3 ax=normalize(spc.xyz-spl.xyz);float r=length(p-spl.xyz-ax*dot(p-spl.xyz,ax));return mix(.1,1.,1.-smoothstep(spc.w*.7,spc.w*1.6,r));}
+vec3 coil(float t){float w=clamp(t,0.,1.)*1.32,m=min(w,.85),a=-1.9+w*10.807,e=smoothstep(.8,1.32,w),r=(1.5+.45*sin(m*7.+1.))*pow(sin(3.14159*(.06+m*.9)),.42)*(1.-e);return vec3(sin(a)*r-.35*e,mix(1.88+11.*w+.55*sin(w*8.+2.),15.55,e),cos(a)*r);}
 void main(){float i=float(gl_InstanceID);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 p;U=q;A=1.;
  if(kind<.5){float sp=mix(2.7,4.8,h(i)),H=box.y*(.85+.25*h(i+.3)),T=H/sp,cyc=T+3.,a=age-h(i+.6)*cyc,n=floor(a/cyc),j=i+n*53.;a-=n*cyc;float f=min(a,T),land=smoothstep(T,T-.3,a);
   p=at+vec3((h(j+.1)*2.-1.)*box.x+sin(f*1.6+i)*.8,H-f*sp+.03+.03*h(i+.9),(h(j+.2)*2.-1.)*box.z+cos(f*1.3+i*2.)*.6);
@@ -32,8 +48,15 @@ void main(){float i=float(gl_InstanceID);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>
   vec3 u=vec3(cos(y),0.,sin(y)),v=vec3(-sin(y)*cos(t),sin(t),cos(y)*cos(t)),n3=cross(u,v);
   float s=(n<0.?0.:1.)*smoothstep(h(i+.7)*.7,h(i+.7)*.7+.3,amt)*(1.-smoothstep(T+1.8,T+3.,a));p+=(u*q.x*.15+v*q.y*.25)*s;
   float g=h(i+.8);c=g<.42?vec3(.13,.45,.86):g<.78?vec3(.8,.82,.85):vec3(.95,.58,.1);float d=abs(dot(n3,normalize(spl.xyz-p)));c*=(.22+.75*d+(g<.78?.15:.9)*pow(d,14.))*beam(p);}
+ else if(kind>3.5){/* vapeur : de fins voiles qui naissent un peu partout sur le plat, montent, se dissipent, et renaissent ailleurs */
+  float life=5.+3.5*h(i),a=age+h(i+.2)*life,n=floor(a/life),f=a/life-n,j=i+n*37.,an=i*2.39996+n*1.1+h(j+.4),ra=4.*sqrt((i+.3+.5*h(j+.6))/12.);
+  vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));A=1.+mod(j,89.)+.98*smoothstep(0.,.35,f)*smoothstep(1.,.55,f);c=tone;
+  p=at+vec3(cos(an)*ra,2.3,sin(an)*ra+.2)+R*q.x*box.x*(.7+.6*h(j+.8))+normalize(vec3(0.,1.4,0.)+T)*((q.y*.5+.5)*box.y*(.65+.6*h(j+.1))+f*.9);}
  else if(kind>1.5){/* le soleil */
-  A=amt*sun.w;c=sunc;vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));p=sun.xyz+normalize(cross(R,T))*.4+(R*q.x+T*q.y)*2.4;}
+  float z=box.x;vec3 o=sun.xyz;A=amt*sun.w;c=sunc;
+  if(kind>2.5&&i>.5){/* la traîne : des points de plus en plus fins, derrière la lueur sur la même spirale */
+   float t=trail.x-i*.0029,k=1.-i/90.;vec3 l=coil(t);o=at+vec3(l.x*trail.y+l.z*trail.z,l.y,-l.x*trail.z+l.z*trail.y);z*=.1+.16*k;A=amt*k*k*.2*smoothstep(0.,.03,t)*smoothstep(1.,.93,t);}
+  vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));p=o+normalize(cross(R,T))*box.y+(R*q.x+T*q.y)*z;}
  else{float g=h(i+.5),sp=mix(2.4,4.6,h(i)),w=.65+.7*h(i+.2),gust=4.2+2.6*sin(age*.7)+1.2*sin(age*1.9+1.),go=4.2*age-3.71*cos(age*.7)-.63*cos(age*1.9+1.);bool big=g>.965;
   float x=mod(h(i+.1)*2.*box.x-go*w,2.*box.x)-box.x,y0=h(i+.3)*box.y-sp*age,y=mod(y0,box.y);
   /* un flocon n'existe qu'une fois entré par le haut : la neige arrive, elle n'apparaît pas */
@@ -44,7 +67,15 @@ void main(){float i=float(gl_InstanceID);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>
   vec2 e=d*q.y*r*(1.+.16*length(v))+vec2(-d.y,d.x)*q.x*r;c=vec3(.78,.89,1.)*1.05*beam(p);p+=R*e.x+T*e.y;}
  gl_Position=A<.004?vec4(2.,2.,2.,1.):VP*vec4(p.x,p.y*flip,p.z,1.);}`;
 export const PFS=`#version 300 es
-precision highp float;in vec3 c;in vec2 U;flat in float A;uniform float kind;out vec4 o;
+precision highp float;in vec3 c;in vec2 U;flat in float A;uniform float kind,amt,age,flare;out vec4 o;
+/* en nombres entiers : exact, donc aucune couture dans la vapeur */
+float h1(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n>>8)/16777216.;}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 void main(){if(kind<.5){o=vec4(c,1.);return;}
+ if(kind>3.5){float v=clamp(U.y*.5+.5,0.,1.),s=floor(A)*7.3,x=U.x+(vn(vec2(v*2.1-age*.28+s,s))-.5)*1.4*v,w=mix(.38,.62,v);
+  float e=exp(-x*x/(w*w))*smoothstep(0.,.3,v)*pow(1.-v,1.4)*smoothstep(1.,.7,abs(U.x))*fract(A)*.4*amt;if(e<.008)discard;/* rien à voir ici : on ne calcule pas la suite */
+  float d=smoothstep(.22,.9,vn(vec2(x*1.7+s,v*2.2-age*.42+s))*.68+vn(vec2(x*4.3+s,v*5.5-age*.85))*.32)*e;o=vec4(c*vec3(.86,.84,.82)*d,d*.6);return;}
+ if(kind>2.5){/* lueur du sort : pas de disque, un halo ; à l'éclat, quatre rayons fins */
+  float r=length(U),g=pow(max(0.,1.-r),4.)*.5+exp(-r*r*160.)*1.6;vec2 a=abs(U);g+=flare*(exp(-a.y*70.-a.x*4.5)+exp(-a.x*70.-a.y*4.5))*1.1*smoothstep(1.,.5,r);o=vec4(mix(c,vec3(.75,1.,.85),exp(-r*r*90.)*.7)*g*A,0.);return;}
  if(kind>1.5){float r=length(U)*2.4,w=fwidth(r),k=smoothstep(.36+w,.36-w,r)*min(1.,A*1.5),g=pow(max(0.,1.-r/2.4),3.)*.26*A;vec3 s=mix(vec3(1.,.93,.8),c,.25+.6*smoothstep(.1,.36,r))*3.;o=vec4(s*k*min(1.,A)+c*g,k);return;}
  float d=dot(U,U),a=A*exp(-d*2.6)*smoothstep(1.,.55,d);if(a<.003)discard;o=vec4(c*a,a);}`;
