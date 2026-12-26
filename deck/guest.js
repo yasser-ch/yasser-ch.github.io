@@ -1,12 +1,13 @@
 /* « Laisser quelque chose » : la proposition part par e-mail (FormSubmit), rien ne s'affiche sans accord.
    Ici aussi : le nom de l'objet qui surgit au survol d'un objet et sa fiche. */
-import {song} from './song.js';
+import * as mus from './song.js';/* une ancienne copie de song.js encore en cache : le bureau s'ouvre, sans musique */
+const wanted=()=>!!mus.wanted&&mus.wanted();
 const TO='https://formsubmit.co/adb8f75388854b30096141c85ba26edc',MAX=5*1024*1024;
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e};
 
 export function guest({root,T,fx,back}){
   const add=el('button','dk-add'),tag=el('div','dk-name');add.type='button';tag.hidden=true;root.append(add,tag);
-  let form=null,card=null,tune=null,soon=0,cur=null,formLang='';
+  let form=null,card=null,soon=0,cur=null,formLang='';
 
   function dialog(title){
     const d=el('dialog','cy-dlg dk-dlg'),bar=el('div','cy-dbar'),x=el('button','','✕'),body=el('div','cy-dbody');
@@ -45,31 +46,42 @@ export function guest({root,T,fx,back}){
   }
 
   const date=s=>{if(!s)return'';const[d,h]=s.split(' ');return new Date(d+'T12:00:00').toLocaleDateString(T('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'})+(h?T(' à ',' at ')+h:'')};
-  let flip=null,turn=null;
-  const clear=()=>{tune&&tune.drop();tune=null;card&&card.remove();card=null};
-  function make(it){
-    clear();const[d,b]=dialog('~/desk/'+it.id);card=d;d.of=it;d.classList.add('dk-side');b.append(el('h2','',it.name));
-    b.append(el('p','',it.desc));
-    const dl=el('dl','dk-meta');for(const[k,v]of[[T('Proposé par','Submitted by'),it.by],[T('Envoyé le','Sent on'),date(it.submitted)],[T('Ajouté le','Added on'),date(it.approved)]])dl.append(el('dt','',k),el('dd','',v));
-    b.appendChild(dl);flip=null;turn=null;if(it.top){flip=el('button','cy-btn dk-flip');flip.type='button';flip.onclick=()=>turn&&turn();b.appendChild(flip);side(0)}if(it.song){tune=song(it.song);b.append(tune.box)}const s=tune;d.addEventListener('close',()=>{d.of=null;
+  /* Une fiche par objet, faite une seule fois et gardée : son lecteur reste prêt d'une visite à l'autre. */
+  const cards=new Map();let last=null;
+  function get(it){
+    if(cards.has(it.id))return cards.get(it.id);
+    const[d,b]=dialog('~/desk/'+it.id),c={it,d,tune:null,turn:null,up:0,quiet:0},dl=el('dl','dk-meta'),keys=[el('dt'),el('dt'),el('dt')],vals=[el('dd','',it.by),el('dd'),el('dd')];cards.set(it.id,c);
+    d.classList.add('dk-side');keys.forEach((k,i)=>dl.append(k,vals[i]));b.append(el('h2','',it.name),el('p','',it.desc),dl);
+    const flip=it.top?el('button','cy-btn dk-flip'):null;if(flip){flip.type='button';flip.onclick=()=>c.turn&&c.turn();b.append(flip)}
+    if(it.song&&mus.wanted){c.tune=mus.song(it.song);b.append(c.tune.box)}
+    c.write=()=>{keys[0].textContent=T('Proposé par','Submitted by');keys[1].textContent=T('Envoyé le','Sent on');keys[2].textContent=T('Ajouté le','Added on');vals[1].textContent=date(it.submitted);vals[2].textContent=date(it.approved);
+      d.querySelector('.cy-dbar button').setAttribute('aria-label',T('Fermer','Close'));if(flip)flip.textContent=c.up?T('Voir la montagne, de face','See the mountain, from the front'):T('Voir la fleur, de dessus','See the flower, from above')};c.write();
+    d.addEventListener('close',()=>{if(c.quiet){c.quiet--;return}if(card===c)card=null;
       /* avec une chanson, la fiche s'efface en même temps que le son au lieu de disparaître d'un coup */
-      if(s&&s.playing()){d.inert=true;d.classList.remove('come');d.classList.add('bye');d.show();s.leave(1300,()=>d.remove())}else{s&&s.drop();d.remove()}back()});
+      if(c.tune&&c.tune.playing()){d.inert=true;d.classList.remove('come');d.classList.add('bye');d.show();c.tune.leave(1300,()=>rest(c))}else{c.tune&&c.tune.stop();rest(c)}back()});
+    return c;
   }
-  const ours=it=>card&&card.of===it;
+  /* rangée sans bruit : l'évènement « close » qui suit ne compte pas */
+  function rest(c){c.d.classList.remove('come','bye');c.d.inert=false;if(c.d.open){c.quiet++;c.d.close()}}
+  function show(c,come){if(card&&card!==c)away();rest(c);card=last=c;c.up=0;c.write();if(come)c.d.classList.add('come');c.d.showModal();c.d.querySelector('.cy-dbody').scrollTop=0;c.tune&&c.tune.arrive()}
+  function away(){const c=card;card=null;if(c){c.tune&&c.tune.stop();rest(c)}}
   /* objet à chanson : la fiche apparaît pendant que la caméra avance, la musique monte avec elle */
-  function prepare(it){if(!it){if(card&&card.of)clear();return}if(!it.song)return;if(!ours(it))make(it);if(!card.open){card.classList.add('come');card.showModal();tune.arrive()}}
-  function open(it,go){
-    if(!ours(it))make(it);turn=go;
-    if(!card.open){card.showModal();tune&&tune.arrive();fx('open')}
-  }
+  function prepare(it){if(!it)return away();if(it.song&&!(card&&card.it===it))show(get(it),true)}
+  function open(it,go){const c=get(it);c.turn=go;if(card!==c){show(c);fx('open')}}
+  /* les lecteurs se chargent ensemble pendant l'écran de chargement ; rien ne joue. Son coupé ou données économisées : on attend le survol. */
+  let warming=null;
+  function warm(items){const n=navigator.connection;if(!wanted()||n&&n.saveData)return;const l=items.filter(i=>i.song).map(i=>get(i).tune),late=new Promise(r=>setTimeout(r,12000));if(!l.length)return;
+    warming=Promise.race([late,Promise.all(l.map(t=>t.ready))]).then(()=>{warming=null;/* un titre lancé en silence puis arrêté : le moteur audio de SoundCloud est chargé pour tous */l[0].prime()})}
+  /* l'écran de chargement les attend un peu, jamais longtemps */
+  const settled=ms=>Promise.race([warming,new Promise(r=>setTimeout(r,ms))]);
 
-  const side=v=>{if(flip)flip.textContent=v?T('Voir la montagne, de face','See the mountain, from the front'):T('Voir la fleur, de dessus','See the flower, from above')};
-  const paint=()=>{add.textContent=T('+ Laisser quelque chose','+ Leave something')};paint();
+  const side=v=>{if(card){card.up=v;card.write()}};
+  const paint=()=>{add.textContent=T('+ Laisser quelque chose','+ Leave something');cards.forEach(c=>c.write())};paint();
   add.onclick=()=>{const l=T('fr','en');if(form&&formLang!==l){form.remove();form=null}if(!form){form=build();formLang=l}form.showModal();fx('open')};
   return{
-    paint,open,side,prepare,song:()=>tune,loading:()=>!!tune&&tune.loading(),
-    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;clearTimeout(soon);if(it){/* la souris s'attarde : on prépare le lecteur, sans rien jouer */if(it.song&&!ours(it))soon=setTimeout(()=>{if(!card||!card.isConnected)make(it)},180);tag.textContent='';tag.appendChild(el('b','',it.short||it.name));fx('tick')}},
+    paint,open,side,prepare,warm,busy:()=>!!warming,settled,song:()=>last&&last.tune,loading:()=>!!card&&!!card.tune&&card.tune.loading(),
+    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;clearTimeout(soon);if(it){/* la souris s'attarde : on prépare le lecteur, sans rien jouer */if(it.song)soon=setTimeout(()=>{const s=get(it).tune;s&&s.prime()},140);tag.textContent='';tag.appendChild(el('b','',it.short||it.name));fx('tick')}},
     tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);const w=tag.firstChild.offsetWidth/2+8;/* l'étiquette ne sort jamais de l'écran */tag.style.transform=`translate(${Math.max(w,Math.min(root.clientWidth-w,x)).toFixed(1)}px,${y.toFixed(1)}px)`},
-    dispose(){back=()=>{};clearTimeout(soon);form&&form.remove();clear()}
+    dispose(){back=()=>{};clearTimeout(soon);form&&form.remove();cards.forEach(c=>{c.tune&&c.tune.drop();c.d.remove()});cards.clear()}
   };
 }
