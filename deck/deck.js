@@ -111,6 +111,29 @@ const ZFS=`#version 300 es
 precision highp float;in vec2 U;in float H;out vec4 o;uniform sampler2D tex;uniform vec3 lit;uniform float on;
 void main(){vec4 t=texture(tex,U,-.4);if(t.a<.55)discard;vec3 c=t.rgb*t.rgb;if(H<.99){o=vec4((c*.1+.004)*lit*(.4+.6*H),1.);return;}
  vec2 p=U*vec2(440.,700.);bool s=p.x>83.8&&p.x<356.3&&p.y>69.6&&p.y<377.7,l=p.x>107.&&p.x<259.4&&p.y>532.&&p.y<609.;o=vec4(s?c*1.35*on+.004:l?c*.9*on:c*lit,1.);}`;
+/* fumée du passage à l'édition ghost : des volutes qui sortent de sous la base, éclairées par le filet lumineux */
+const SMOKE=84,SMOKE_T=11.5,FVS=`#version 300 es
+uniform mat4 VP;uniform float age;out vec3 P,W;out vec2 U;flat out vec4 K;
+float h(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
+void main(){float i=float(gl_InstanceID),s=fract(i*.618034),q=fract(i*.7548777+.13),w=h(i+.57),born=i<48.?.7*w*w:.6+2.8*w,life=4.6+3.6*h(i+.83),a=age-born,k=clamp(a/life,0.,1.);
+ /* départ : le pourtour de la base, surtout l'avant */
+ vec2 c,d;if(s<.5){c=vec2((q*2.-1.)*20.,13.6);d=vec2((q*2.-1.)*.55+(w-.5)*.5,1.);}else if(s<.86){float e=s<.68?1.:-1.;c=vec2(e*20.,1.5+(q*2.-1.)*12.);d=vec2(e,(q*2.-1.)*.5+(w-.5)*.6);}else{c=vec2((q*2.-1.)*19.,-11.);d=vec2((q*2.-1.)*.7,-1.);}
+ float push=(9.+17.*h(i+.12))*(1.-exp(-max(a,0.)*.85)),r=3.2+(7.5+5.5*w)*(1.-exp(-max(a,0.)*.5));
+ vec3 p=vec3(c.x,0.,c.y)+vec3(d.x,0.,d.y)/length(d)*push;p.x+=sin(a*.6+i)*1.3*k;p.z+=cos(a*.5+i*2.)*1.1*k;p.y=.9+r*.3+max(a,0.)*(.25+.55*h(i+.44))+3.4*k*k;
+ vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;U=u;K=vec4(i*3.17,k,(h(i+.7)-.5)*.5*a+i,0.);K.w=a<=0.||a>=life?0.:smoothstep(0.,.1,k)*pow(1.-k,1.35);
+ vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));P=p+R*u.x*r+T*u.y*r*.72;W=vec3((VP*vec4(P,1.)).w,r,a);gl_Position=K.w>0.?VP*vec4(P,1.):vec4(2.,2.,2.,1.);}`,FFS=`#version 300 es
+precision highp float;in vec3 P,W;in vec2 U;flat in vec4 K;out vec4 o;uniform vec3 glow,room;uniform float age;
+uniform sampler2D tex;
+void main(){float e=1.-dot(U,U);if(e<=0.)discard;
+ /* bords fondus : bureau, coque, caméra */
+ vec3 b=abs(P-vec3(0.,2.,1.5))-vec3(21.4,1.8,13.9);float d=length(max(b,0.)),g=length(max(b.xz,0.));
+ float f=K.w*smoothstep(0.,2.6,P.y)*smoothstep(0.,2.4,d)*smoothstep(6.,26.,W.x)*.55*e;if(f<.004)discard;
+ float c=cos(K.z),s=sin(K.z);vec2 q=(mat2(c,s,-s,c)*U*1.5+K.x)*.125;q+=(texture(tex,q*.7+age*vec2(.012,-.009)).gb-.5)*.2;
+ float n=texture(tex,q).r,a=f*smoothstep(.2+.22*K.y,.85,n*.75+e*.42);if(a<.003)discard;
+ /* creux sombres, crêtes claires ; tout près du filet, la lumière tire vers le blanc */
+ float near=exp(-g*.2)*exp(-max(P.y-1.,0.)*.17),v=smoothstep(.25,.8,n);
+ vec3 l=mix(glow,vec3(dot(glow,vec3(.35))),.12+.3*near*v)*(1.35*near+.13*exp(-g*.05))*(.35+1.1*v)+room*(.35+.9*v)*(.7+.3*U.y);
+ o=vec4(l*a,a);}`;
 const QVS=`#version 300 es
 out vec2 U;void main(){U=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(U*2.-1.,0.,1.);}`;
 const BFS=`#version 300 es
@@ -263,13 +286,18 @@ async function run(start,reveal){
   const waits=[];function later(ms,f){waits.push(setTimeout(()=>dead||f(),still?0:ms))}
   function boot(){['temp','clock','term','matrix','main','left','right','contact'].forEach((k,i)=>later([150,300,520,640,900,1350,1650,1900][i],()=>{if(power){S[k].goal=1;fx('tick')}}))}
   off.push(()=>waits.forEach(clearTimeout));
+  /* fumée : préparée dans le noir, lâchée quand la lumière revient */
+  let pF=null,puff=-1,tF=null;
+  function brew(){const n=256,d=new Uint8Array(n*n*4),g=(s,c)=>{const L=[];for(let i=0;i<c*c;i++){const v=Math.sin(i*127.1+s*311.7)*43758.5453;L.push(v-Math.floor(v))}return(x,y)=>{x*=c/n;y*=c/n;const i=x|0,j=y|0,f=x-i,h=y-j,a=f*f*(3-2*f),b=h*h*(3-2*h),q=(u,v)=>L[v%c*c+u%c];return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b)}};
+    const a=g(1,13),b=g(2,28),c=g(3,59),e=g(4,117),w=g(5,11),v=g(6,11);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4;d[o]=255*(a(x,y)*.52+b(x,y)*.27+c(x,y)*.14+e(x,y)*.07);d[o+1]=255*w(x,y);d[o+2]=255*v(x,y);d[o+3]=255}
+    tF=tex(n,n,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,d,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);pF=prog(FVS,FFS)}
   /* changement d'édition : tout s'éteint, la coque est échangée dans le noir, tout se rallume */
   const wait=ms=>new Promise(r=>later(ms,r));
   async function morph(g,say){
     if(morphing||g===ghost){if(say&&!morphing)tell(say);return}morphing=true;if(place!=='deck'){go('deck');await wait(1300)}
-    waits.forEach(clearTimeout);power=false;lamp=0;for(const k in S)S[k].goal=0;fx('press');await wait(1300);
-    try{const n=await edition(g);if(dead)return;ed=n;ghost=g;hue=g?2:0;haloC.fill(0);localStorage.setItem('ych_deck',g?'ghost':'classic')}catch(e){console.warn(e)}
-    await wait(500);if(dead)return;power=true;await wait(700);boot();await wait(1500);lamp=1;morphing=false;paintBar();tell(say||(ghost?T('Édition ghost','Ghost edition'):T('Édition d’origine','Original edition')))}
+    waits.forEach(clearTimeout);power=false;lamp=0;for(const k in S)S[k].goal=0;fx('press');if(g&&!still&&!pF)try{brew()}catch(e){console.warn(e)}await wait(1300);
+    try{const n=await edition(g);if(dead)return;ed=n;ghost=g;puff=-1;hue=g?2:0;haloC.fill(0);localStorage.setItem('ych_deck',g?'ghost':'classic')}catch(e){console.warn(e)}
+    await wait(500);if(dead)return;power=true;if(g&&pF&&!still)puff=last;await wait(700);boot();await wait(1500);lamp=1;morphing=false;paintBar();tell(say||(ghost?T('Édition ghost','Ghost edition'):T('Édition d’origine','Original edition')))}
   /* ---------- pointage ---------- */
   function hit(x,y){const[o,d]=ray(x,y);let best=null,bt=1e9;
     for(const h of m.hot){const c=sub(h.c,o),t=dot(c,d),k=Math.sqrt(Math.max(0,dot(c,c)-t*t));if(k<h.r&&t-h.r<bt){bt=t-h.r*1.2;best={hot:h.id}}}
@@ -318,7 +346,7 @@ async function run(start,reveal){
   const rect={};{const a=[],b=[],c=[];for(const l of m.lamps){a.push(...l.c);b.push(...l.x);c.push(...l.y)}for(const id of['main','left','right','term']){const s=S[id];a.push(...s.c);b.push(...s.r.map(v=>v*s.w/2));c.push(...s.u.map(v=>v*s.h/2))}rect.c=new Float32Array(a);rect.x=new Float32Array(b);rect.y=new Float32Array(c)}
   const COL={main:[.16,.85,.5],left:[1,.5,.1],right:[.16,.72,1]},sc=new Float32Array(18),rl=new Float32Array(18);
   function lights(){const set=(i,c,k)=>{for(let j=0;j<3;j++)sc[i*3+j]=c[j]*k*ed.scale[i]};
-    set(0,[1,.93,.84],lampV*46);set(1,[.6,.72,1],.06+lampV*.2);set(2,haloC,5*(power?1:.0)+0);set(3,COL.main,S.main.on*1.5);set(4,COL.left,S.left.on*1.5);set(5,COL.right,S.right.on*1.5);
+    set(0,[1,.93,.84],lampV*46);set(1,[.6,.72,1],.06+lampV*.2);set(2,haloC,5*(power?1:.0)*(puff>=0?1+1.6*Math.exp(-(last-puff)*1.3):1))/* le filet lumineux flambe avec la fumée */;set(3,COL.main,S.main.on*1.5);set(4,COL.left,S.left.on*1.5);set(5,COL.right,S.right.on*1.5);
     const r=(i,c,k)=>{for(let j=0;j<3;j++)rl[i*3+j]=c[j]*k};r(0,[1,.94,.86],lampV*8+.12);r(1,[.75,.86,1],lampV*11+.6);r(2,COL.main,S.main.on*.42);r(3,COL.left,S.left.on*.42);r(4,COL.right,S.right.on*.42);r(5,COL.main,S.term.on*.35)}
   const bindT=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
   function envU(u,eye){gl.uniform3fv(u.rc,rect.c);gl.uniform3fv(u.rx,rect.x);gl.uniform3fv(u.ry,rect.y);gl.uniform3fv(u.rl,rl);gl.uniform3fv(u.sc,sc);gl.uniform3fv(u.eye,eye)}
@@ -332,7 +360,9 @@ async function run(start,reveal){
     for(const s of m.screens){gl.uniform1f(u.on,s.on);gl.uniform1f(u.dim,s.dimv===undefined?1:s.dimv);gl.uniform1f(u.refl,s.dimv===undefined?1:.1+.9*s.dimv);gl.uniform1f(u.lines,s.f.lines||0);gl.uniform1f(u.gain,s.f.gain||1.5);bindT(u.tex,s.t,0);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.ix.length,gl.UNSIGNED_SHORT,0)}
     u=pZ.u;gl.useProgram(pZ.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);const z=m.zero;gl.uniform4f(u.zp,z.c[0],z.c[2],z.w,z.h);gl.uniform4f(u.zr,Math.cos(z.rot),Math.sin(z.rot),z.t,0);const k=.09+lampV*.95;gl.uniform3f(u.lit,k,k*.96,k*.92);gl.uniform1f(u.on,1);bindT(u.tex,zt,0);gl.bindVertexArray(vZ);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,16);
     if(ed.clear){u=us;gl.useProgram(pS.p);maps();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawElements(gl.TRIANGLES,ed.clear,gl.UNSIGNED_INT,(ed.solid+ed.fine)*4);gl.depthMask(true);gl.disable(gl.BLEND)}
-    if(ed.magic){u=us;gl.useProgram(pS.p);maps();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.drawElements(gl.TRIANGLES,ed.magic,gl.UNSIGNED_INT,(ed.solid+ed.fine+ed.clear+ed.gem[0]+ed.gem[1])*4);gl.depthMask(true);gl.disable(gl.BLEND)}}
+    if(ed.magic){u=us;gl.useProgram(pS.p);maps();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.drawElements(gl.TRIANGLES,ed.magic,gl.UNSIGNED_INT,(ed.solid+ed.fine+ed.clear+ed.gem[0]+ed.gem[1])*4);gl.depthMask(true);gl.disable(gl.BLEND)}
+    if(puff>=0&&!mir){const a=t-puff;if(a>SMOKE_T)puff=-1;else{u=pF.u;gl.useProgram(pF.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.age,a);bindT(u.tex,tF,0);const k=power?1:.1,f=1+1.3*Math.exp(-a*1.1);gl.uniform3f(u.glow,haloC[0]*k*f,haloC[1]*k*f,haloC[2]*k*f);const m=.012+lampV*.1;gl.uniform3f(u.room,m*.86,m*.96,m);gl.bindVertexArray(v0);
+      gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,SMOKE);gl.depthMask(true);gl.disable(gl.BLEND)}}}
   function blit(p,src,dst,f){gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:rw,dst?dst.h:rh);gl.useProgram(p.p);bindT(p.u.tex,src,0);f&&f(p.u);gl.bindVertexArray(v0);gl.drawArrays(gl.TRIANGLES,0,3)}
   function draw(t){
     lights();gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
@@ -341,12 +371,21 @@ async function run(start,reveal){
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,rt.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,rt.hdr.f);gl.blitFramebuffer(0,0,rw,rh,0,0,rw,rh,gl.COLOR_BUFFER_BIT,gl.NEAREST);
     gl.disable(gl.DEPTH_TEST);let src=rt.hdr;rt.b.forEach((b,i)=>{blit(pB,src.t,b,u=>{gl.uniform2f(u.px,1.4/src.w*(i?1.5:2),1.4/src.h*(i?1.5:2));gl.uniform1f(u.th,i?0:.75)});src=b});
     blit(pC,rt.hdr.t,null,u=>{bindT(u.b1,rt.b[0].t,1);bindT(u.b2,rt.b[1].t,2);bindT(u.b3,rt.b[2].t,3);gl.uniform1f(u.time,still?0:t);gl.uniform1f(u.fade,fade);gl.uniform1f(u.asp,vw/vh)})}
-  let fade=0,last=0,slow=0,ups=0,count=0;
+  let fade=0,last=0,slow=0,count=0,win=[],bad=0,base=null,keep=0,again=0,gap=6,hush=60,upAt=-99;
+  /* la netteté s'adapte à la machine : elle ne baisse que si c'est lent pour de bon et si baisser aide vraiment, et remonte dès que possible */
+  function sharp(v){q=v;size();count=0;win=[];bad=0}
+  function tune(raw,t){
+    if(raw>.25||puff>=0||morphing||tm<1){count=0;win=[];return}/* fumée, bascule, trajet : ça ne compte pas */
+    if(count++<25)return;win.push(raw);if(win.length<45)return;const med=win.sort((a,b)=>a-b)[22];win=[];
+    if(med>.030){again=Math.max(again,t+gap);if(++bad<2||t<keep)return;
+      if(base&&q<=base.q*.75&&med>base.med*.9){const v=base.q;base=null;keep=t+hush;hush*=4;sharp(v);return}/* pas plus rapide en plus flou : on rend la netteté */
+      const lo=med>.045?.55:.7;if(q<=lo)return;if(!base)base={q,med};if(t-upAt<15)gap=Math.min(240,gap*2.5);again=t+gap;sharp(Math.max(lo,q*.86))}
+    else{bad=0;if(med<.024&&q<1&&t>again){upAt=t;base=null;again=t+2;sharp(Math.min(1,q*1.16))}}}
   function frame(ms){
     if(dead)return;raf=requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.1,t-last||.016),raw=t-last;last=t;
     if(document.hidden)return;
     /* la netteté s'adapte à la machine */
-    if(count++>25&&raw<.25){slow=slow*.95+raw*.05;if(count%50===0){if(slow>.030&&q>.55){q=Math.max(.55,q*.86);size();count=0}else if(slow<.0185&&q<1&&ups<4&&tm>=1){ups++;q=Math.min(1,q*1.16);size();count=0}}}
+    if(raw<.25)slow=slow*.95+raw*.05;tune(raw,t);
     fade+=(1-fade)*(1-Math.exp(-dt*1.6));lampV+=(lamp-lampV)*(1-Math.exp(-dt*(lamp?2.4:6)));for(let i=0;i<3;i++)haloC[i]+=(HUES[hue][i]-haloC[i])*(1-Math.exp(-dt*5));
     for(let i=0;i<80;i++)press[i]+=(aim[i]-press[i])*(1-Math.exp(-dt*(aim[i]?45:18)));if(!still)press[70]=.42*Math.sin(t*.95);/* ce qui flotte (k:70) */
     const k=1-Math.exp(-dt*4);mouse.sx+=(mouse.x-mouse.sx)*k;mouse.sy+=(mouse.y-mouse.sy)*k;orb.y+=(orb.ty-orb.y)*k*1.3;orb.p+=(orb.tp-orb.p)*k*1.3;orb.z+=(orb.tz-orb.z)*k*1.3;
@@ -376,7 +415,7 @@ async function run(start,reveal){
   if(start&&NAMES.some(n=>n[0]===start))later(3200,()=>go(start));
   const won=()=>T('Cinq clés sur cinq : édition ghost débloquée','Five keys out of five: ghost edition unlocked');
   if(reveal)later(4600,()=>morph(true,won()));
-  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project,turn};
+  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({smoke:puff<0?0:last-puff,place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project,turn};
   }catch(e){close();throw e}
 }
 export const api=()=>live;
