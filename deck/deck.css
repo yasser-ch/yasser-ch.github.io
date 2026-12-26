@@ -98,3 +98,12 @@ html.deck-on body>:not(#deck):not(dialog):not(.lb):not(.key-fly):not(.particle){
 .dk-meta dt{color:#8aa396}.dk-meta dd{color:#fff;text-align:right}
 @media(max-width:760px){.dk-hint{top:66px}}
 @media(prefers-reduced-motion:reduce){.dk-name b{animation:none}}
+/* la chanson de l'objet : le mini-lecteur SoundCloud, discret, tout en bas de la fiche */
+.dk-song{margin-top:14px;opacity:.62;transition:opacity .25s}
+.dk-song:hover,.dk-song:focus-within{opacity:1}
+.dk-now{font-size:11px;color:#8aa396;margin-bottom:5px}
+.dk-sc{display:block;width:100%;height:20px;border:0;color-scheme:normal}
+.dk-side.bye{position:fixed;inset:0;z-index:100000;pointer-events:none;opacity:0;animation:dkBye 1.3s ease-in}
+.dk-side.come[open]{animation:dkCome 1.3s ease-out both}
+@keyframes dkCome{from{opacity:0}to{opacity:1}}
+@keyframes dkBye{from{opacity:1}to{opacity:0}}

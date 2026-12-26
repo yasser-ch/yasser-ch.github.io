@@ -274,7 +274,7 @@ async function run(start,reveal){
     const a=[(x1-x0+g*x1)/w,(y1-y0+g*y1)/w,0,g/w,(x3-x0+i*x3)/h,(y3-y0+i*y3)/h,0,i/h,0,0,1,0,x0,y0,0,1];pan.style.transform=`matrix3d(${a.map(v=>v.toFixed(8)).join()})`}
   function go(id,quick){
     if(dead)return;if(id===place&&!quick&&tm>=1){if(id!=='deck')go('deck');return}
-    panel(null);from={eye:now.eye||view('deck').eye,at:now.at||view('deck').at,up:now.up||[0,1,0],sh:now.sh||0};place=id;tm=0;rise.auto=0;if(id[0]==='@')rise.v=rise.to=0;dur=still||quick?.001:id==='deck'?1.25:1.45;orb.ty=orb.tp=0;orb.tz=1;fx('open');
+    panel(null);from={eye:now.eye||view('deck').eye,at:now.at||view('deck').at,up:now.up||[0,1,0],sh:now.sh||0};place=id;tm=0;rise.auto=0;if(id[0]==='@')rise.v=rise.to=0;G.prepare&&G.prepare(id[0]==='@'?ITEMS.find(i=>'@'+i.id===id):null);dur=still||quick?.001:id==='deck'?1.25:1.45;orb.ty=orb.tp=0;orb.tz=1;fx('open');
     tip.hidden=true;G.hover(null);hint.classList.add('gone');[...bar.querySelectorAll('[data-id]')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id?'true':'false'));root.dataset.at=id;const b=bar.querySelector('[aria-current=true]');if(b)bar.scrollLeft=b.offsetLeft-60;
   }
   /* ---------- commandes physiques ---------- */
@@ -371,7 +371,7 @@ async function run(start,reveal){
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,rt.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,rt.hdr.f);gl.blitFramebuffer(0,0,rw,rh,0,0,rw,rh,gl.COLOR_BUFFER_BIT,gl.NEAREST);
     gl.disable(gl.DEPTH_TEST);let src=rt.hdr;rt.b.forEach((b,i)=>{blit(pB,src.t,b,u=>{gl.uniform2f(u.px,1.4/src.w*(i?1.5:2),1.4/src.h*(i?1.5:2));gl.uniform1f(u.th,i?0:.75)});src=b});
     blit(pC,rt.hdr.t,null,u=>{bindT(u.b1,rt.b[0].t,1);bindT(u.b2,rt.b[1].t,2);bindT(u.b3,rt.b[2].t,3);gl.uniform1f(u.time,still?0:t);gl.uniform1f(u.fade,fade);gl.uniform1f(u.asp,vw/vh)})}
-  let fade=0,last=0,slow=0,count=0,win=[],bad=0,base=null,keep=0,again=0,gap=6,hush=60,upAt=-99;
+  let skip=0,fade=0,last=0,slow=0,count=0,win=[],bad=0,base=null,keep=0,again=0,gap=6,hush=60,upAt=-99;
   /* la netteté s'adapte à la machine : elle ne baisse que si c'est lent pour de bon et si baisser aide vraiment, et remonte dès que possible */
   function sharp(v){q=v;size();count=0;win=[];bad=0}
   function tune(raw,t){
@@ -382,10 +382,11 @@ async function run(start,reveal){
       const lo=med>.045?.55:.7;if(q<=lo)return;if(!base)base={q,med};if(t-upAt<15)gap=Math.min(240,gap*2.5);again=t+gap;sharp(Math.max(lo,q*.86))}
     else{bad=0;if(med<.024&&q<1&&t>again){upAt=t;base=null;again=t+2;sharp(Math.min(1,q*1.16))}}}
   function frame(ms){
-    if(dead)return;raf=requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(.1,t-last||.016),raw=t-last;last=t;
+    if(dead)return;raf=requestAnimationFrame(frame);/* caméra posée et chanson qui charge : une image sur trois, le lecteur a besoin de la carte graphique */
+    const wait=tm>=1&&!!G.loading&&G.loading();if(wait&&++skip%3)return;const t=ms/1000,dt=Math.min(.1,t-last||.016),raw=t-last;last=t;
     if(document.hidden)return;
     /* la netteté s'adapte à la machine */
-    if(raw<.25)slow=slow*.95+raw*.05;tune(raw,t);
+    if(raw<.25)slow=slow*.95+raw*.05;if(wait)count=0,win=[];else tune(raw,t);
     fade+=(1-fade)*(1-Math.exp(-dt*1.6));lampV+=(lamp-lampV)*(1-Math.exp(-dt*(lamp?2.4:6)));for(let i=0;i<3;i++)haloC[i]+=(HUES[hue][i]-haloC[i])*(1-Math.exp(-dt*5));
     for(let i=0;i<80;i++)press[i]+=(aim[i]-press[i])*(1-Math.exp(-dt*(aim[i]?45:18)));if(!still)press[70]=.42*Math.sin(t*.95);/* ce qui flotte (k:70) */
     const k=1-Math.exp(-dt*4);mouse.sx+=(mouse.x-mouse.sx)*k;mouse.sy+=(mouse.y-mouse.sy)*k;orb.y+=(orb.ty-orb.y)*k*1.3;orb.p+=(orb.tp-orb.p)*k*1.3;orb.z+=(orb.tz-orb.z)*k*1.3;
@@ -415,7 +416,7 @@ async function run(start,reveal){
   if(start&&NAMES.some(n=>n[0]===start))later(3200,()=>go(start));
   const won=()=>T('Cinq clés sur cinq : édition ghost débloquée','Five keys out of five: ghost edition unlocked');
   if(reveal)later(4600,()=>morph(true,won()));
-  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({smoke:puff<0?0:last-puff,place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project,turn};
+  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({smoke:puff<0?0:last-puff,place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project,turn,song:()=>G.song&&G.song()};
   }catch(e){close();throw e}
 }
 export const api=()=>live;

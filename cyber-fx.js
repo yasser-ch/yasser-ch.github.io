@@ -94,10 +94,10 @@
   window.CyMusic=Music;
 
   window.CySound=(function(){
-    var btn=$('soundBtn'),AC=window.AudioContext||window.webkitAudioContext,ac,out,mus,an,bins,on=false,waiting=false,vol=4,ch=0,built=false,last=0,speed=0,travel=0,moved=0,hooks=[];
+    var btn=$('soundBtn'),AC=window.AudioContext||window.webkitAudioContext,ac,out,mus,an,bins,on=false,waiting=false,vol=4,low=1,ch=0,built=false,last=0,speed=0,travel=0,moved=0,hooks=[];
     if(!AC||!btn){if(btn)btn.hidden=true;return{ok:false,play:function(){},on:function(){},volume:function(){return 0},setVolume:function(){},channel:function(){return''},nextChannel:function(){},levels:function(){return null},waiting:function(){return false}}}
     try{var v0=+localStorage.getItem('ych_vol');if(v0>0&&v0<=10)vol=v0}catch(e){}
-    var gain=function(){return on?.85*Math.pow(vol/10,1.6):0};
+    var gain=function(){return on?.85*low*Math.pow(vol/10,1.6):0};
     function build(){
       if(!ac)ac=new AC();
       built=true;
@@ -179,6 +179,7 @@
     return{ok:true,
       play:function(n,a){if(on&&FX[n])FX[n](a)},
       on:function(f){hooks.push(f)},
+      duck:function(v){low=v;if(built)out.gain.setTargetAtTime(gain(),ac.currentTime,.45)},/* s'efface devant la chanson d'un objet */
       volume:function(){return on?vol:0},waiting:function(){return waiting},
       setVolume:function(v){
         v=Math.max(0,Math.min(10,Math.round(v)));
