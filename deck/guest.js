@@ -58,7 +58,7 @@ export function guest({root,T,fx,back}){
   add.onclick=()=>{const l=T('fr','en');if(form&&formLang!==l){form.remove();form=null}if(!form){form=build();formLang=l}form.showModal();fx('open')};
   return{
     paint,open,side,
-    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;if(it){tag.textContent='';tag.appendChild(el('b','',it.name));fx('tick')}},
+    hover(it){if(it===cur)return;cur=it;tag.hidden=!it;if(it){tag.textContent='';tag.appendChild(el('b','',it.short||it.name));fx('tick')}},
     tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`},
     dispose(){back=()=>{};form&&form.remove();card&&card.remove()}
   };

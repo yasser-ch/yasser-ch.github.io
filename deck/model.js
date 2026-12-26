@@ -39,10 +39,10 @@ export function build(ghost){
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv,q=g(u,v);
       P.push(q[0],q[1],q[2]);N.push(q[3],q[4],q[5]);UV.push(u,v);VC.push(ci);C.push(...(o.col?o.col(u,v):alb));
       M.push(o.r===undefined?.5:o.r,o.m||0,typeof o.e==='function'?o.e(u,v):o.e||0,o.fl?-6:clear?(o.dec&&!o.solid?-5:-4):o.k===undefined?-1:o.k);
-      DR.push(o.dec||null);o.sub?D.push(o.sub[0]+u*o.sub[2],o.sub[1]+(1-v)*o.sub[3]):D.push(u,1-v)}
+      DR.push(o.dec||null);o.sub?D.push(o.sub[0]+u*o.sub[2],o.sub[1]+(1-v)*o.sub[3]):o.uv?D.push(...o.uv(u,v)):D.push(u,1-v)}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=base+j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;X.push(a,b,c,b,d,c)}
-    /* version légère des objets détaillés, pour la vue d'ensemble : un point sur deux */
-    if(o.lod)for(let j=0;j<nv;j+=2)for(let i=0;i<nu;i+=2){const e=Math.min(nu,i+2),k=Math.min(nv,j+2),w=nu+1,a=base+j*w+i,b=base+j*w+e,c=base+k*w+i,d=base+k*w+e;(gem?GL:Lo).push(a,b,c,b,d,c)}
+    /* version légère des objets détaillés, pour la vue d'ensemble : un point sur deux (lod:1) ou sur quatre (lod:2) */
+    if(o.lod)for(let s=o.lod*2,j=0;j<nv;j+=s)for(let i=0;i<nu;i+=s){const e=Math.min(nu,i+s),k=Math.min(nv,j+s),w=nu+1,a=base+j*w+i,b=base+j*w+e,c=base+k*w+i,d=base+k*w+e;(gem?GL:Lo).push(a,b,c,b,d,c)}
     if(OFF&&!clear&&(!o.dec||o.solid))for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const q=(a,b)=>g((i+a)/nu,(j+b)/nv).slice(0,3);const n=g((i+.5)/nu,(j+.5)/nv).slice(3);tris.push({p:[q(0,0),q(1,0),q(0,1)],a:alb,ch:-1,n},{p:[q(1,0),q(1,1),q(0,1)],a:alb,ch:-1,n})}
   }
   const quad=(w,h,o)=>patch((u,v)=>[(u-.5)*w,(v-.5)*h,0,0,0,1],1,1,o);
@@ -299,7 +299,7 @@ export function build(ghost){
 
   /* rangement des étiquettes, de la plus haute à la plus basse */
   let AH=0;/* hauteur de l'image : selon ce qu'il y a à ranger */
-  {let x=4,y=4,h=0;for(const d of[...decals].sort((a,b)=>b.r[3]-a.r[3])){const r=d.r;if(x+r[2]+4>ATLAS){x=4;y+=h+4;h=0}r[0]=x;r[1]=y;x+=r[2]+4;h=Math.max(h,r[3]);AH=Math.max(AH,y+r[3]+4)}if(AH>4096)throw Error('atlas')
+  {/* chacune à l'endroit le plus haut où elle tient, par colonnes de 4 px */const n=ATLAS/4-1,sk=new Int32Array(n).fill(4);for(const d of[...decals].sort((a,b)=>b.r[3]-a.r[3])){const r=d.r,w=Math.ceil((r[2]+4)/4);let bx=0,by=1e9;for(let x=0;x+w<=n;x++){if(x&&sk[x]===sk[x-1])continue;let y=0;for(let i=x;i<x+w&&y<by;i++)y=Math.max(y,sk[i]);if(y<by){by=y;bx=x}}r[0]=4+bx*4;r[1]=by;sk.fill(by+r[3]+4,bx,bx+w);AH=Math.max(AH,by+r[3]+4)}if(AH>4096)throw Error('atlas')
     DR.forEach((r,i)=>{if(r){D[i*2]=(r[0]+D[i*2]*r[2])/ATLAS;D[i*2+1]=(r[1]+D[i*2+1]*r[3])/AH}else D[i*2]=D[i*2+1]=-1})}
   /* ---------- carte de lumière : rangement des rectangles ---------- */
   const LM=1280,ord=charts.map((c,i)=>i).sort((a,b)=>charts[b].tv-charts[a].tv||charts[b].tu-charts[a].tu);
