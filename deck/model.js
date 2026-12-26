@@ -16,7 +16,7 @@ export const KEYS=[
 const OFF=typeof document==='undefined';
 /* ghost : édition à coque transparente, avec l'électronique visible à l'intérieur */
 export function build(ghost){
-  const P=[],N=[],D=[],C=[],M=[],I=[],J=[],F=[],Lo=[],UV=[],VC=[],charts=[],decals=[],screens=[],hot=[],tris=[],DR=[],keyAt={};
+  const P=[],N=[],D=[],C=[],M=[],I=[],J=[],F=[],Lo=[],GF=[],GL=[],UV=[],VC=[],charts=[],decals=[],screens=[],hot=[],tris=[],DR=[],keyAt={};
   let T=[1,0,0,0,0,1,0,0,0,0,1,0];const st=[];
   const pt=(x,y,z)=>[T[0]*x+T[1]*y+T[2]*z+T[3],T[4]*x+T[5]*y+T[6]*z+T[7],T[8]*x+T[9]*y+T[10]*z+T[11]];
   const apply=(m,a)=>[m[0]*a[0]+m[1]*a[1]+m[2]*a[2]+m[3],m[4]*a[0]+m[5]*a[1]+m[6]*a[2]+m[7],m[8]*a[0]+m[9]*a[1]+m[10]*a[2]+m[11],
@@ -33,16 +33,16 @@ export function build(ghost){
   function patch(f,nu,nv,o){
     const m=T,g=(u,v)=>apply(m,f(u,v)),dens=o.d===undefined?5:o.d;
     let lu=0,lv=0;for(let i=0;i<8;i++){const a=g(i/8,.5),b=g((i+1)/8,.5),c=g(.5,i/8),d=g(.5,(i+1)/8);lu+=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);lv+=Math.hypot(c[0]-d[0],c[1]-d[1],c[2]-d[2])}
-    const alb=(o.c||[.03,.03,.03]),base=P.length/3,ci=charts.length,clear=ghost&&o.g,X=clear?J:o.lod?F:I;
+    const alb=(o.c||[.03,.03,.03]),base=P.length/3,ci=charts.length,clear=ghost&&o.g||o.fl,gem=o.k<-6,X=clear?J:gem?GF:o.lod?F:I;
     const back=o.dec&&!o.solid?.019:0;/* une étiquette prend la lumière de la surface qui la porte */
     charts.push({g:back?(u,v)=>{const q=g(u,v);return[q[0]-q[3]*back,q[1]-q[4]*back,q[2]-q[5]*back,q[3],q[4],q[5]]}:g,tu:Math.max(2,Math.min(700,Math.ceil(lu*dens)+1)),tv:Math.max(2,Math.min(700,Math.ceil(lv*dens)+1))});
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv,q=g(u,v);
       P.push(q[0],q[1],q[2]);N.push(q[3],q[4],q[5]);UV.push(u,v);VC.push(ci);C.push(...(o.col?o.col(u,v):alb));
-      M.push(o.r===undefined?.5:o.r,o.m||0,o.e||0,clear?(o.dec&&!o.solid?-5:-4):o.k===undefined?-1:o.k);
+      M.push(o.r===undefined?.5:o.r,o.m||0,typeof o.e==='function'?o.e(u,v):o.e||0,o.fl?-6:clear?(o.dec&&!o.solid?-5:-4):o.k===undefined?-1:o.k);
       DR.push(o.dec||null);o.sub?D.push(o.sub[0]+u*o.sub[2],o.sub[1]+(1-v)*o.sub[3]):D.push(u,1-v)}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=base+j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;X.push(a,b,c,b,d,c)}
     /* version légère des objets détaillés, pour la vue d'ensemble : un point sur deux */
-    if(o.lod)for(let j=0;j<nv;j+=2)for(let i=0;i<nu;i+=2){const e=Math.min(nu,i+2),k=Math.min(nv,j+2),w=nu+1,a=base+j*w+i,b=base+j*w+e,c=base+k*w+i,d=base+k*w+e;Lo.push(a,b,c,b,d,c)}
+    if(o.lod)for(let j=0;j<nv;j+=2)for(let i=0;i<nu;i+=2){const e=Math.min(nu,i+2),k=Math.min(nv,j+2),w=nu+1,a=base+j*w+i,b=base+j*w+e,c=base+k*w+i,d=base+k*w+e;(gem?GL:Lo).push(a,b,c,b,d,c)}
     if(OFF&&!clear&&(!o.dec||o.solid))for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const q=(a,b)=>g((i+a)/nu,(j+b)/nv).slice(0,3);const n=g((i+.5)/nu,(j+.5)/nv).slice(3);tris.push({p:[q(0,0),q(1,0),q(0,1)],a:alb,ch:-1,n},{p:[q(1,0),q(1,1),q(0,1)],a:alb,ch:-1,n})}
   }
   const quad=(w,h,o)=>patch((u,v)=>[(u-.5)*w,(v-.5)*h,0,0,0,1],1,1,o);
@@ -289,7 +289,7 @@ export function build(ghost){
   const lathe=(pr,o)=>{const n=pr.length-1,c=(t,k)=>{t=Math.min(n-1e-6,Math.max(0,t));const i=t|0,f=t-i,a=pr[Math.max(0,i-1)][k],b=pr[i][k],e=pr[i+1][k],d=pr[Math.min(n,i+2)][k];return .5*(2*b+(e-a)*f+(2*a-5*b+4*e-d)*f*f+(3*b-a-3*e+d)*f*f*f)};
     patch((u,v)=>{const a=u*Math.PI*2+Math.PI/* couture au dos */,t=v*n,R=Math.max(0,c(t,0)),y=c(t,1),dr=c(t+.02,0)-c(t-.02,0),dy=c(t+.02,1)-c(t-.02,1),q=norm([Math.sin(a)*dy,-dr,Math.cos(a)*dy]);return[Math.sin(a)*R,y,Math.cos(a)*R,...q]},o.n||32,o.seg||n*6,{d:2.5,...o})};
   const kit={at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
-  for(const it of ITEMS)at(...it.at,()=>it.make(kit),0,it.rot||0);
+  const part={};for(const it of ITEMS){const a=[Lo.length,F.length];at(...it.at,()=>it.make(kit),0,it.rot||0);part[it.id]=[...a,Lo.length,F.length]}
   /* polaroid d'Atlas */
   at(-30,.06,18.6,()=>{box(8.4,.1,10,.02,{c:hex(0xe6e2d8),r:.5,d:4});at(0,.062,-.75,()=>quad(7.2,7.2,{c:hex(0xe6e2d8),r:.25,d:4,dec:decal(400,400,'atlas')}),-Math.PI/2);
     label(0,.062,3.85,6.6,1.25,decal(330,62,(x,w,h)=>{x.fillStyle='#1b1d20';x.font='italic 600 31px '+MONO;x.textAlign='center';x.fillText('Atlas, SOC lead',w/2,40)}),{c:hex(0xe6e2d8),r:.5},1)},0,.33);
@@ -311,7 +311,7 @@ export function build(ghost){
   for(let i=0;i<VC.length;i++){const c=charts[VC[i]];L[i*2]=(c.x+.5+UV[i*2]*(c.tu-1))/LM;L[i*2+1]=(c.y+.5+UV[i*2+1]*(c.tv-1))/LM}
   /* empreinte de la mise en page des lumières : une forme et une lumière d'âges différents ne se mélangent jamais */
   let sig=2166136261;const mixIn=v=>{sig=Math.imul(sig^v,16777619)>>>0};for(const c of charts){mixIn(c.x);mixIn(c.y);mixIn(c.tu);mixIn(c.tv)}for(const ch of JSON.stringify(ITEMS.map(i=>[i.id,i.at,i.rot])))mixIn(ch.charCodeAt(0));sig=sig.toString(36);
-  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
+  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J,GL,GF].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,clear:J.length,part,gem:[GL.length,GF.length],charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
     /* sources : centre, demi-axes ; partagées avec le calcul hors ligne et les reflets */
     lamps:[{c:[-38,66,44],x:[22,0,14],y:[-5.4,14.5,8.5],p:1},{c:[62,48,-34],x:[7,0,13],y:[-6,15,3],p:.8}]};
 }

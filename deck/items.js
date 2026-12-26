@@ -1,13 +1,15 @@
 /* Objets déposés par les visiteurs, ajoutés à la main après accord. Textes simples, jamais de HTML.
    { id, name, by, desc, submitted:'2027-01-05 18:30', approved:'2027-01-12 21:05' (heure du Maroc : mail reçu, puis mise en ligne),
-     at:[x,y,z] pied de l'objet, rot, h hauteur, r rayon, el inclinaison de la vue rapprochée,
+     at:[x,y,z] pied de l'objet, rot, h hauteur, r rayon, el inclinaison de la vue rapprochée, top (facultatif) angle de la vue de dessus,
      make(k) construit l'objet avec la boîte à outils de model.js (k.box, k.cyl, k.lathe, k.tube, k.label, k.decal, k.hex…) }
    Une image s'utilise comme étiquette : k.decal(300,300,{img:'deck/guests/x.webp'}).
-   Places libres (x,z) : gauche -46,-6 · -45,10 · -44,22 ; droite 47,9 · 47,22 ; devant 4,25 · 16,26 · -8,26.
+   Places libres (x,z) : gauche -46,11 · -44,22 ; droite 47,9 · 47,22 ; devant 4,25 · 16,26 · -8,26.
    Après tout ajout : recalculer light.webp et light-ghost.webp. */
 import {messi} from './guests/messi.js';
 import {tajine} from './guests/tajine.js';
+import {alpenglow} from './guests/alpenglow.js';
 export const ITEMS=[
   {id:'messi',name:'Messi',by:'Hamza Chettour',desc:'Messi on his knees after Montiel scored last penalty and won world cup',submitted:'2026-12-25 19:14',approved:'2026-12-25 20:31',at:[-36,0,1],rot:.75,h:11.6,r:5.2,el:.24,make:messi},
-  {id:'tajine',name:'Tajine marocain',by:'Khalil Chettour',desc:'Un tajine marocain d\'agneau aux pruneaux',submitted:'2026-12-25 21:09',approved:'2026-12-25 22:47',at:[46,0,-2],rot:-.3,h:8.6,r:6,el:.6,make:tajine}
+  {id:'tajine',name:'Tajine marocain',by:'Khalil Chettour',desc:'Un tajine marocain d\'agneau aux pruneaux',submitted:'2026-12-25 21:09',approved:'2026-12-25 22:47',at:[46,0,-2],rot:-.3,h:8.6,r:6,el:.6,make:tajine},
+  {id:'alpenglow',name:'ALPENGLOW',by:'Soukaina',desc:'Une sculpture à double perspective : de face, une montagne de cristal irisé ; de dessus, une fleur de nacre à cinq pétales. Les arêtes de la montagne se prolongent naturellement dans les nervures d\'or rose. Une petite tente éclairée repose à son pied. Un anneau solaire représente cinq moments de lumière : FIRST GLOW, SUNRISE, ASCENT, ZENITH, AFTERGLOW. Avant même le lever du soleil, le sommet est déjà rose : c\'est l\'alpenglow.',submitted:'2026-12-26 01:35',approved:'2026-12-26 02:34',at:[-48,0,-6],rot:.22,h:12.6,r:6,el:.16,top:1.24,make:alpenglow}
 ];

@@ -52,9 +52,32 @@ void main(){
  if(em>0.)c+=al*em*back.x*(M.w>-.5?kt:vec3(1.4));
  else if(em<-.5){float k=-em;if(k<1.5)c=halo*2.6;else if(k<2.5)c+=ut*back.x;else{float i=k-3.;c=C*(led*(i<.5?1.:step(.45,fract(time*(.4+i*.37)+i*.31)))*3.2+.03);}}
  /* coque transparente : un voile fumé, des reflets nets, des chants qui captent la lumière */
- if(tag){o=vec4(c*ink,ink);return;}
+ if(tag){if(M.w<-5.5){ink*=1.-smoothstep(84.,102.,length(eye-P));c=al*(.45+E*.4);}/* légende flottante : seulement de près */o=vec4(c*ink,ink);return;}
  if(clear){float f=pow(1.-nv,3.);o=vec4(al*E*(.1+.5*f)+sp*(F*1.5+.012)+al*sc[2]*f*.02,.3+.5*f);return;}
  o=vec4(c,1.);}`;
+/* cristal, nacre, or rose : leur propre programme, le reste du bureau ne paie rien */
+const GFS=`#version 300 es
+precision highp float;centroid in vec3 P,N,C;centroid in vec2 L,D;in vec4 M;out vec4 o;
+uniform vec3 eye,sc[6];uniform sampler2D l0,l1;uniform float mirror;uniform vec4 spc,spl;${ENV}
+void main(){
+ if(mirror>.5&&P.y<.001)discard;vec3 V=normalize(eye-P),n=normalize(N),al=C,fn=normalize(cross(dFdx(P),dFdy(P)));float px=length(fwidth(P)),em=M.z;
+ vec4 a=texture(l0,L);vec2 b=texture(l1,L).rg;a*=a;b*=b;vec3 E=a.x*sc[0]+a.y*sc[1]+a.z*sc[2]+a.w*sc[3]+b.x*sc[4]+b.y*sc[5];
+ if(spl.w>.001){vec3 l=normalize(spl.xyz-P),ax=normalize(spc.xyz-spl.xyz);float r=length(P-spl.xyz-ax*dot(P-spl.xyz,ax)),k=1.-smoothstep(spc.w*.75,spc.w*1.45,r);E+=vec3(1.,.93,.82)*spl.w*k*(max(dot(n,l),0.)*.85+.15)*clamp(a.y*2.2,0.,1.);}
+ float occ=clamp(a.y*1.7,0.,1.);bool cry=M.w>-7.5,prl=!cry&&M.w>-8.5;
+ if(cry){if(dot(fn,V)<0.)fn=-fn;n=normalize(mix(n,fn,.88));}
+ float nv=max(dot(n,V),.02);vec3 R=reflect(-V,n),sp=min(env(P,R,M.x,0,occ),vec3(1.6))*smoothstep(0.,.07,dot(n,V));
+ vec3 ir=.5+.5*cos(6.2832*(nv*(cry?1.3:1.05)+dot(n,vec3(.35,.6,.2))+vec3(0.,.33,.67))),c;
+ if(prl){float f=pow(1.-nv,2.);/* nacre */
+  c=al*E*(.5+.22*ir)+al*sc[1]*.1*occ+sp*(.05+.3*f)*mix(vec3(1.),ir,.55)+mix(vec3(.6,.38,.9),vec3(1.,.55,.6),ir.x)*(.12+f)*E*.3+vec3(1.,.42,.16)*em;}
+ else if(!cry){/* or rose : un studio imaginaire dans ses reflets */
+  float g=smoothstep(-.35,.75,R.y+.25*R.x)*.75+.5*smoothstep(.55,.95,abs(R.x))*(.5+.5*R.y)+.09;vec3 l=E*.8+sc[1]*.25*occ;c=al*l*(.16+g*1.15)+al*sp*1.1+vec3(1.,.8,.72)*pow(g,4.)*l*.3;}
+ else{/* cristal : facettes nettes, éclats cherchés à l'intérieur, cime allumée */
+  vec3 r=refract(-V,n,.66),s=vec3(0.),h;float k=1.;
+  for(int i=0;i<3;i++){vec3 p=P+r*(.3+.7*float(i)),g=vec3(dot(p,vec3(.86,.21,.46)),dot(p,vec3(-.5,.16,.85)),dot(p,vec3(.12,.34,-.3)))*1.25;g+=.6*sin(g.yzx*1.7+float(i));h=floor(g);
+   vec3 rn=vec3(h1(h.xy+h.z*7.1),h1(h.yz+h.x*3.7+4.),h1(h.zx+h.y*5.3+9.))-.5;float z=h1(h.xz+h.y*2.3+17.);s+=k*(min(env(P,reflect(r,normalize(rn)),.12,0,1.),vec3(1.5))*.5+E*(.12+z*z*z*1.5)+.02*sc[1]);k*=.62;}
+  s=mix(s,E*.75,max(smoothstep(.12,.4,px),.8*smoothstep(.15,.75,em)));vec3 t=al*(.72+.5*ir)+.05*z3(ir);
+  c=al*E*.26+t*s*.8+sp*(.07+.85*pow(1.-nv,4.))*mix(vec3(1.),ir,.35)+mix(al,vec3(1.,.5,.36),.55)*em*(.2+.42*em*em)*(.65+.55*nv);}
+ o=vec4(c,1.);}`.replace('z3(ir)','ir');
 const SVS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;uniform mat4 VP;uniform float flip;out vec3 P,N;out vec2 U;void main(){P=aP;N=aN;U=aU;gl_Position=VP*vec4(aP.x,aP.y*flip,aP.z,1.);}`;
 const SFS=`#version 300 es
@@ -115,13 +138,13 @@ async function run(start,reveal){
   if(!gl||!gl.getExtension('EXT_color_buffer_float')){close();throw Error('webgl')}
   try{
   await step(.1,T('assemblage du châssis','assembling the chassis'));
-  let m=build(ghost);
+  let m=build(ghost);if(!m.gem)await resync('gem');
   await step(.4,T('câblage','wiring'));
   /* ---------- programmes ---------- */
   function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);p['s'+t]=h}
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)+gl.getShaderInfoLog(p['s'+gl.VERTEX_SHADER])+gl.getShaderInfoLog(p['s'+gl.FRAGMENT_SHADER]));
     const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name.replace('[0]','');u[a]=gl.getUniformLocation(p,a)}return{p,u}}
-  const pS=prog(VS,FS),pG=prog(SVS,SFS),pZ=prog(ZVS,ZFS),pB=prog(QVS,BFS),pC=prog(QVS,CFS);
+  const pS=prog(VS,FS),pG=prog(SVS,SFS),pJ=m.gem[1]?prog(VS,GFS):null,pZ=prog(ZVS,ZFS),pB=prog(QVS,BFS),pC=prog(QVS,CFS);
   const vao=(arrs,ix)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);arrs.forEach(([d,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
     if(ix){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW)}return v};
   const vZ=vao([[new Float32Array([0,0,1,0,0,1,1,1]),2]]),v0=gl.createVertexArray();
@@ -153,7 +176,7 @@ async function run(start,reveal){
       if(d.draw==='atlas'){if(cat&&cat.naturalWidth){const s=cat.naturalWidth*.44;x.filter='brightness(1.5)';x.drawImage(cat,cat.naturalWidth*.03,cat.naturalHeight*.325,s,s,0,0,d.r[2],d.r[3]);x.filter='none'}else{x.fillStyle='#222';x.fillRect(0,0,d.r[2],d.r[3])}}
       else d.draw(x,d.r[2],d.r[3]);x.restore()}
     const tD=gl.createTexture();pic(tD,dc,1,1);dc.width=1;
-    return made[g]={tA,tB,tD,scale:sc.SCALE,vao:vao([[m.P,3],[m.N,3],[m.L,2],[m.D,2],[m.C,3],[m.M,4]],m.I),solid:m.solid,base:m.base,fine:m.fine,clear:m.I.length-m.solid-m.fine};
+    return made[g]={tA,tB,tD,scale:sc.SCALE,vao:vao([[m.P,3],[m.N,3],[m.L,2],[m.D,2],[m.C,3],[m.M,4]],m.I),solid:m.solid,base:m.base,fine:m.fine,clear:m.clear,part:m.part,gem:m.gem};
   }
   let ed=await edition(ghost,m);
   await step(.65,T('mise sous tension','powering up'));
@@ -180,15 +203,16 @@ async function run(start,reveal){
   /* ---------- caméra ---------- */
   const NAMES=[['deck','Vue d’ensemble','Overview'],['main','Projets','Projects'],['left','Compétences','Skills'],['right','Parcours','Background'],['term','Terminal','Terminal'],['contact','Contact','Contact'],['zero','YCH Zero','YCH Zero']];
   const cam={eye:[0,0,0],at:[0,0,0],up:[0,1,0],sh:0};let from=null,to=null,tm=1,dur=1.3,place='deck',busy=false;
-  const spot={it:null,v:0};const mouse={x:0,y:0,sx:0,sy:0},orb={y:0,p:0,z:1,ty:0,tp:0,tz:1};
+  const spot={it:null,v:0},rise={v:0,to:0,auto:0};/* montée au-dessus d'un objet à deux faces */const mouse={x:0,y:0,sx:0,sy:0},orb={y:0,p:0,z:1,ty:0,tp:0,tz:1};
   const slim=()=>vw<760||vw/vh<.95;
   function view(id){
     const asp=vw/vh;
     if(id==='deck'){const d=Math.max(114,(slim()?28:57)/(TF*asp)),dir=unit([-.13,.42,1]),c=[slim()?3:1,slim()?15.6:13.4,1];return{eye:add(c,dir,d),at:c,up:[0,1,0],sh:0}}
     if(id==='zero'){const h=m.zero.h,d=Math.max(h/2/TF/.8,m.zero.w/2/(TF*asp)/.8),c=[m.zero.c[0],1.5,m.zero.c[2]],r=m.zero.rot;return{eye:add(c,unit([Math.sin(r)*.16,1,Math.cos(r)*.16]),d),at:c,up:unit([-Math.sin(r),0,-Math.cos(r)]),sh:0}}
-    if(id[0]==='@'){const it=ITEMS.find(i=>'@'+i.id===id),R=Math.max(it.h/2,it.r)*(slim()?1.15:1),s=slim(),d=Math.max(16,R/TF/(s?.42:.68),R/(TF*asp)/(s?.8:.42)),dir=unit([it.at[0]>0?-.22:.22,it.el||.42,1]),c=[it.at[0],it.at[1]+it.h/2-(s?0:it.h*.09),it.at[2]],r=unit(cross(dir,[0,1,0])).map(v=>-v),o=s?0:TF*asp*d*.3,a=add(c,r,o);return{eye:add(a,dir,d),at:a,up:[0,1,0],sh:s?.42:0}}
+    if(id[0]==='@'){const it=ITEMS.find(i=>'@'+i.id===id),k=it.top?ease(rise.v):0,R=lerp(Math.max(it.h/2,it.r),it.r*.84,k)*(slim()?1.15:1),s=slim(),d=Math.max(16,R/TF/(s?it.top?.36:.42:.68),R/(TF*asp)/(s?.8:.42)),b=lerp(Math.atan2(it.el||.42,1.024),it.top||0,k),z=(it.at[0]>0?-.217:.217)*(1-k*1.6),dir=[Math.sin(z)*Math.cos(b),Math.sin(b),Math.cos(z)*Math.cos(b)],c=[it.at[0],it.at[1]+lerp(it.h/2-(s?0:it.h*.09),it.h*.52,k),it.at[2]],r=unit(cross(dir,[0,1,0])).map(v=>-v),o=s?0:TF*asp*d*.3,a=add(c,r,o);return{eye:add(a,dir,d),at:a,up:[0,1,0],sh:s?it.top?.48:.42:0}}
     const s=S[id],fw=slim()?.93:{main:.8,left:.8,right:.82,term:.72,contact:.5}[id],fh=slim()?.42:{main:.8,left:.84,right:.78,term:.42,contact:.6}[id],d=Math.max(s.h/2/TF/fh,s.w/2/(TF*asp)/fw);
     return{eye:add(s.c,s.n,d),at:s.c,up:s.u,sh:slim()?.46:id==='term'?.3:id==='contact'?.12:.035}}
+  function turn(v){rise.auto=0;rise.to=v;G.side&&G.side(v)}
   function basis(c){const f=unit(sub(c.at,c.eye)),r=unit(cross(f,c.up)),u=cross(r,f);return{f,r,u}}
   let now={},VPm=null;
   function matrix(c){const{f,r,u}=basis(c),e=c.eye,n=1.5,F=500,asp=vw/vh,px=1/(TF*asp),py=1/TF,a=-(F+n)/(F-n),b=-2*F*n/(F-n),R=[...r,-dot(r,e)],U=[...u,-dot(u,e)],Z=[-f[0],-f[1],-f[2],dot(f,e)];
@@ -213,7 +237,7 @@ async function run(start,reveal){
     const a=[(x1-x0+g*x1)/w,(y1-y0+g*y1)/w,0,g/w,(x3-x0+i*x3)/h,(y3-y0+i*y3)/h,0,i/h,0,0,1,0,x0,y0,0,1];pan.style.transform=`matrix3d(${a.map(v=>v.toFixed(8)).join()})`}
   function go(id,quick){
     if(dead)return;if(id===place&&!quick&&tm>=1){if(id!=='deck')go('deck');return}
-    panel(null);from={eye:now.eye||view('deck').eye,at:now.at||view('deck').at,up:now.up||[0,1,0],sh:now.sh||0};place=id;tm=0;dur=still||quick?.001:id==='deck'?1.25:1.45;orb.ty=orb.tp=0;orb.tz=1;fx('open');
+    panel(null);from={eye:now.eye||view('deck').eye,at:now.at||view('deck').at,up:now.up||[0,1,0],sh:now.sh||0};place=id;tm=0;rise.auto=0;if(id[0]==='@')rise.v=rise.to=0;dur=still||quick?.001:id==='deck'?1.25:1.45;orb.ty=orb.tp=0;orb.tz=1;fx('open');
     tip.hidden=true;G.hover(null);hint.classList.add('gone');[...bar.querySelectorAll('[data-id]')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id?'true':'false'));root.dataset.at=id;const b=bar.querySelector('[aria-current=true]');if(b)bar.scrollLeft=b.offsetLeft-60;
   }
   /* ---------- commandes physiques ---------- */
@@ -285,9 +309,11 @@ async function run(start,reveal){
   const bindT=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
   function envU(u,eye){gl.uniform3fv(u.rc,rect.c);gl.uniform3fv(u.rx,rect.x);gl.uniform3fv(u.ry,rect.y);gl.uniform3fv(u.rl,rl);gl.uniform3fv(u.sc,sc);gl.uniform3fv(u.eye,eye)}
   function scene(t,mir){
-    const flip=mir?-1:1;let u=pS.u;gl.useProgram(pS.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1fv(u.keys,press);gl.uniform1f(u.flip,flip);const eye=mir?[now.eye[0],-now.eye[1],now.eye[2]]:now.eye;envU(u,eye);
-    {const i=spot.it,h=i?i.h:1,c=i?[i.at[0],i.at[1]+h*.45,i.at[2]]:[0,0,0],e=i&&i.at[0]>0?-1:1;gl.uniform4f(u.spc,...c,i?Math.max(i.r,h/2)*1.25:1);gl.uniform4f(u.spl,c[0]+e*14,c[1]+34,c[2]+30,spot.v)}gl.uniform1f(u.time,t);gl.uniform1f(u.mirror,mir?1:0);gl.uniform1f(u.led,S.temp.on);gl.uniform3fv(u.halo,power?haloC:[0,0,0]);gl.uniform3f(u.back,S.term.on,0,0);gl.uniform2f(u.res,rw,rh);
-    const kt=ghost?[.7,1.35,1.5]:[1.5,1.08,.675],ut=ghost?[.012,.036,.05]:[.05,.014,.002];gl.uniform3fv(u.kt,kt);gl.uniform3fv(u.ut,ut);const maps=()=>{bindT(u.l0,ed.tA,0);bindT(u.l1,ed.tB,1);bindT(u.dec,ed.tD,2);bindT(u.mir,mir?ed.tA:rt.mir.t,3);gl.bindVertexArray(ed.vao)};maps();{const near=!mir&&spot.it;gl.drawElements(gl.TRIANGLES,(near?ed.base:ed.solid)-(mir?6:0),gl.UNSIGNED_INT,mir?24:0);if(near)gl.drawElements(gl.TRIANGLES,ed.fine,gl.UNSIGNED_INT,ed.solid*4)};const us=u;
+    const flip=mir?-1:1;let u=pS.u,sC,sL;gl.useProgram(pS.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1fv(u.keys,press);gl.uniform1f(u.flip,flip);const eye=mir?[now.eye[0],-now.eye[1],now.eye[2]]:now.eye;envU(u,eye);
+    {const i=spot.it,h=i?i.h:1,c=i?[i.at[0],i.at[1]+h*.45,i.at[2]]:[0,0,0],e=i&&i.at[0]>0?-1:1;sC=[...c,i?Math.max(i.r,h/2)*1.25:1];sL=[c[0]+e*14,c[1]+34,c[2]+30,spot.v];gl.uniform4f(u.spc,...sC);gl.uniform4f(u.spl,...sL)}gl.uniform1f(u.time,t);gl.uniform1f(u.mirror,mir?1:0);gl.uniform1f(u.led,S.temp.on);gl.uniform3fv(u.halo,power?haloC:[0,0,0]);gl.uniform3f(u.back,S.term.on,0,0);gl.uniform2f(u.res,rw,rh);
+    const kt=ghost?[.7,1.35,1.5]:[1.5,1.08,.675],ut=ghost?[.012,.036,.05]:[.05,.014,.002];gl.uniform3fv(u.kt,kt);gl.uniform3fv(u.ut,ut);const maps=()=>{bindT(u.l0,ed.tA,0);bindT(u.l1,ed.tB,1);bindT(u.dec,ed.tD,2);bindT(u.mir,mir?ed.tA:rt.mir.t,3);gl.bindVertexArray(ed.vao)};maps();{const near=!mir&&spot.it;const run=(a,b)=>b>a&&gl.drawElements(gl.TRIANGLES,b-a,gl.UNSIGNED_INT,a*4),p=near&&ed.part[near.id];/* détail complet pour le seul objet ouvert */
+      if(p){run(0,ed.base+p[0]);run(ed.base+p[2],ed.solid);run(ed.solid+p[1],ed.solid+p[3])}else run(mir?6:0,ed.solid)
+      if(pJ){const g=pJ.u,[a,b]=ed.gem,o=ed.solid+ed.fine+ed.clear;gl.useProgram(pJ.p);gl.uniformMatrix4fv(g.VP,false,VPm);gl.uniform1fv(g.keys,press);gl.uniform1f(g.flip,flip);gl.uniform1f(g.mirror,mir?1:0);envU(g,eye);gl.uniform4f(g.spc,...sC);gl.uniform4f(g.spl,...sL);bindT(g.l0,ed.tA,0);bindT(g.l1,ed.tB,1);gl.drawElements(gl.TRIANGLES,near&&near.top?b:a,gl.UNSIGNED_INT,(near&&near.top?o+a:o)*4)}};const us=u;
     u=pG.u;gl.useProgram(pG.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);envU(u,eye);gl.uniform1f(u.time,t);
     for(const s of m.screens){gl.uniform1f(u.on,s.on);gl.uniform1f(u.dim,s.dimv===undefined?1:s.dimv);gl.uniform1f(u.refl,s.dimv===undefined?1:.1+.9*s.dimv);gl.uniform1f(u.lines,s.f.lines||0);gl.uniform1f(u.gain,s.f.gain||1.5);bindT(u.tex,s.t,0);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.ix.length,gl.UNSIGNED_SHORT,0)}
     u=pZ.u;gl.useProgram(pZ.p);gl.uniformMatrix4fv(u.VP,false,VPm);gl.uniform1f(u.flip,flip);const z=m.zero;gl.uniform4f(u.zp,z.c[0],z.c[2],z.w,z.h);gl.uniform4f(u.zr,Math.cos(z.rot),Math.sin(z.rot),z.t,0);const k=.09+lampV*.95;gl.uniform3f(u.lit,k,k*.96,k*.92);gl.uniform1f(u.on,1);bindT(u.tex,zt,0);gl.bindVertexArray(vZ);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,16);
@@ -310,13 +336,14 @@ async function run(start,reveal){
     for(let i=0;i<80;i++)press[i]+=(aim[i]-press[i])*(1-Math.exp(-dt*(aim[i]?45:18)));
     const k=1-Math.exp(-dt*4);mouse.sx+=(mouse.x-mouse.sx)*k;mouse.sy+=(mouse.y-mouse.sy)*k;orb.y+=(orb.ty-orb.y)*k*1.3;orb.p+=(orb.tp-orb.p)*k*1.3;orb.z+=(orb.tz-orb.z)*k*1.3;
     /* caméra */
+    if(rise.auto&&tm>=1&&(rise.auto-=dt)<=0){rise.auto=0;turn(1)}rise.v+=clamp(rise.to-rise.v,-dt/3.4,dt/3.4);if(still)rise.v=rise.to;
     const was=tm;if(tm<1)tm=Math.min(1,tm+dt/dur);const g=view(place),e=ease(tm);let c;
     if(tm<1&&from){const d=len(sub(g.eye,from.eye)),lift=Math.sin(Math.PI*e)*Math.min(16,d*.16);c={eye:lerp3(from.eye,g.eye,e),at:lerp3(from.at,g.at,e),up:unit(lerp3(from.up,g.up,e)),sh:lerp(from.sh,g.sh,e)};const o=unit(sub(c.eye,[0,14,-14]));c.eye=add(c.eye,o,lift)}else c={eye:g.eye.slice(),at:g.at.slice(),up:g.up,sh:g.sh};
     {const w=place==='deck'?e:1-e,am=still?0:1;if(place==='deck'||tm<1){const rel=sub(c.eye,c.at),y=(orb.y*(slim()?.55:1)+(mouse.sx*.07+Math.sin(t*.23)*.012)*am)*w,p=(orb.p+(-mouse.sy*.035+Math.sin(t*.31)*.006)*am)*w,r=len(rel)*lerp(1,orb.z,w),a0=Math.atan2(rel[0],rel[2])+y,b0=clamp(Math.asin(clamp(rel[1]/len(rel),-1,1))+p,.05,1.5);if(place==='deck')c.eye=add(c.at,[Math.sin(a0)*Math.cos(b0)*r,Math.sin(b0)*r,Math.cos(a0)*Math.cos(b0)*r]);if(place==='deck'&&slim()){const s=orb.y*34*w;c.eye[0]+=s;c.at[0]+=s}}
       if(place!=='deck'&&!slim()&&am){const{r,u}=basis(c),d=len(sub(c.eye,c.at));c.eye=add(add(c.eye,r,mouse.sx*d*.012*e),u,-mouse.sy*d*.01*e)}}
     now=c;VPm=matrix(c);
     if(was<1&&tm>=1&&place!=='deck'&&place!=='zero'&&place[0]!=='@'&&power)panel(place);
-    if(was<1&&tm>=1&&place[0]==='@')G.open(ITEMS.find(i=>'@'+i.id===place));
+    if(was<1&&tm>=1&&place[0]==='@'){const it=ITEMS.find(i=>'@'+i.id===place);G.open(it,it.top?()=>{turn(1-rise.to);return rise.to}:null);rise.auto=it.top&&!still?2.6:0}
     if(was<1&&tm>=1&&place==='zero')tell(T('Tous ses boutons marchent','Every button works'));
     /* écrans : redessinés à leur rythme, un seul gros par image */
     let big=false;for(const s of m.screens){s.on+=clamp(s.goal-s.on,-dt*3,dt*1.5);const dg=shown===s.id&&!slim()&&pan.classList.contains('in')?.0:1;s.dimv=lerp(s.dimv===undefined?1:s.dimv,dg,1-Math.exp(-dt*9));
@@ -334,7 +361,7 @@ async function run(start,reveal){
   if(start&&NAMES.some(n=>n[0]===start))later(3200,()=>go(start));
   const won=()=>T('Cinq clés sur cinq : édition ghost débloquée','Five keys out of five: ghost edition unlocked');
   if(reveal)later(4600,()=>morph(true,won()));
-  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project};
+  return{ghost:(g,s)=>morph(g===undefined?!ghost:g,s?won():''),isGhost:()=>ghost,go,close,S,cam:()=>now,info:()=>({place,tm,q,rw,rh,ms:slow*1000,shown}),set:o=>{if('lamp'in o)lamp=o.lamp;if('q'in o){q=o.q;size()}},act:k=>ACT[k](),hit,orb,project,turn};
   }catch(e){close();throw e}
 }
 export const api=()=>live;

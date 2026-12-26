@@ -93,6 +93,8 @@ html.deck-on body>:not(#deck):not(dialog):not(.lb):not(.key-fly):not(.particle){
 .dk-side::backdrop{background:none;backdrop-filter:none}
 @media(max-width:760px),(max-aspect-ratio:95/100){.dk-side{margin:auto auto 84px;max-height:46dvh}}
 .dk-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:12.5px;border-top:1px solid #16312a;padding-top:14px}
+.dk-flip{margin-top:18px}
+@media(max-width:760px),(max-aspect-ratio:95/100){.dk-side:has(.dk-flip) .cy-dbody{display:flex;flex-direction:column}.dk-side .cy-dbody>*{flex:none}.dk-side:has(.dk-flip) h2{order:-2}.dk-side .dk-flip{order:-1;align-self:flex-start;margin:8px 0 12px}}
 .dk-meta dt{color:#8aa396}.dk-meta dd{color:#fff;text-align:right}
 @media(max-width:760px){.dk-hint{top:66px}}
 @media(prefers-reduced-motion:reduce){.dk-name b{animation:none}}
