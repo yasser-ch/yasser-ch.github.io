@@ -54,7 +54,33 @@ function totem(it,T,vr){
   const k=out>0||charge>0&&b<0?1:0,g=k*(b>0?out:charge);
   return{...OLD,sun:lamp.map((a,i)=>mix(a,(spot||free)[i],Math.min(1,g*6))),k:mix(.55*life,b>0?.25+4.2*boom:1.1*charge,g),c:[mix(.12,.85,g),mix(.8,1,g),mix(1,.36,g)],
     f:b>0?1+.5*boom:mix(1,.3,ss(clamp(h/2.4))),t:[mix(1,.8,g),mix(.93,1,g),mix(.82,.72,g)],flare:b>0?boom:.22*charge,trail:[life,c,s],life:[...(vr&&vr[it.id]||[0,0]).slice(0,2),life],parts}}
-export const SHOWS={totem:{k:5,n:175,box:FREE,day:totem,cues:{hit:HIT,dark:HIT+1.9,leave:LEAVE,boom:BOOM,back:BACK,home:HOME}/* pour les bruitages */},day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
+/* l'Anneau : froid, il tourne ; le feu écrit l'inscription dehors, puis dedans ; elle brûle, s'éteint, et tout recommence. Les fentes de la lave suivent. */
+const FIRE=[1.6,6.2,4.2,8.6,18,21.5,25],CORE=[0,4.8*.68,0],TILT=[.2,-.13];/* début et fin dehors, dedans, déclin, éteint, reprise ; centre et inclinaison comme dans ring.js */
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]};
+function ringed(it,T,vr){
+  T=Math.max(0,T);const n=Math.floor(T/FIRE[6]),t=T-n*FIRE[6],out=clamp((t-FIRE[0])/(FIRE[1]-FIRE[0])),inn=clamp((t-FIRE[2])/(FIRE[3]-FIRE[2])),heat=ss(clamp((t-FIRE[0])/.5))*(1-ss(clamp((t-FIRE[4])/(FIRE[5]-FIRE[4])))),
+    k=heat*(.35+.4*ss(out)+.25*ss(inn)),w=1+.09*Math.sin(T*7.7)+.06*Math.sin(T*12.3+1)+.07*Math.sin(T*2.9+2),c=Math.cos(it.rot||0),s=Math.sin(it.rot||0),parts=[],bob=.09*(1-Math.cos(T*.8))*.5;
+  if(vr&&vr['ring.band']){const v=vr['ring.band'],m=[it.at[0]+CORE[0]*c+CORE[2]*s,it.at[1]+CORE[1],it.at[2]-CORE[0]*s+CORE[2]*c],
+      /* il tourne sur son axe : lisse et rond, il peut s'arrêter n'importe où sans que ça se voie */
+      lean=all(ry(it.rot||0),rx(TILT[0]),rz(TILT[1])),back=all(rz(-TILT[1]),rx(-TILT[0]),ry(-(it.rot||0)));
+    parts.push([v[0],v[1],0,0],all(tr(m[0],m[1]+bob,m[2]),lean,ry(-T*Math.PI/FIRE[6])/* un demi-tour par reprise : l'écriture repart toujours du même bord */,back,tr(-m[0],-m[1],-m[2])),[0,0,0,0],tr(0,0,0))}
+  return{...OLD,sun:[it.at[0],it.at[1]+CORE[1]-.34,it.at[2]+.14],k:1.4*k*w,c:[1,.3,.05],f:mix(1,.5,k),t:[1,mix(.93,.8,k),mix(.82,.6,k)],dusk:mix(.68,.86,k),flare:k,fire:[out,inn,heat,T],life:[...(vr&&vr['ring.rock']||[0,0]).slice(0,2),.8+1.5*k*w],parts}}
+/* mouvements réduits : l'inscription est là, rien ne bouge */
+const lit=(it,T,vr)=>({...ringed(it,12,vr),parts:[]});
+/* From zero to Hero : le pion avance de case en case vers le miroir et n'y voit que lui-même ; au bout du chemin, la brume se lève et son reflet devient une reine */
+const HOPS=[2.2,3.35,4.5,5.65],HOP=.72,TURN=7.2,FALL=22,HL=27.5,WAY=[[1.62,2.35],[.98,1.33],[.02,.66],[-.34,-.1],[-.05,-.8]];
+function promote(it,T,vr){
+  T=Math.max(0,T);const n=Math.floor(T/HL),t=T-n*HL,S=it.steps||WAY,c=Math.cos(it.rot),s=Math.sin(it.rot),b=t-TURN-1,parts=[];
+  /* à l'aller quatre bonds ; au retour, les mêmes à rebours, plus vite */
+  let p=0;for(const h of HOPS)p+=clamp((t-h)/HOP);for(let i=0;i<4;i++)p-=clamp((t-FALL-1.6-i*.75)/.55);
+  const i=Math.min(3,Math.floor(p)),f=p-i,e=ss(f),dx=mix(S[i][0],S[i+1][0],e)-S[0][0],dz=mix(S[i][1],S[i+1][1],e)-S[0][1],hop=Math.sin(Math.PI*f)*.62,
+    w=t<TURN?(n?0:1-ss(clamp((t-.1)/1.5))):t<FALL?ss(clamp((t-TURN)/1.9)):1-ss(clamp((t-FALL)/1.5)),fl=b>0?Math.exp(-b*.85):ss(clamp((t-TURN+.3)/1.3))*.9,flash=t<TURN-.3?0:fl,glow=t>TURN&&t<FALL+1.5?.16*(1-ss(clamp((t-FALL)/1.5))):0,
+    mv=(x,y,z)=>tr(x*c+z*s,y,-x*s+z*c);
+  if(vr&&vr['hero.pawn']){const a=vr['hero.pawn'],q=vr['hero.echo'];parts.push([a[0],a[1],0,0],mv(dx,hop,dz),[q[0],q[1],0,0],mv(dx,hop,-dz))}
+  const g=flash+glow,m=[0,3.6,-.9];
+  return{...OLD,sun:[it.at[0]+m[2]*s,it.at[1]+m[1]+1.75,it.at[2]+m[2]*c],k:2.3*g+.12,c:[1,.68,.34],f:mix(1,.72,Math.min(1,g*1.4)),t:[1,.93,.84],dusk:.72,flare:flash,hero:[w,flash],pos:[S[0][0]+dx,0,S[0][1]+dz,1-.75*hop/.62],trail:[0,c,s],parts}}
+const crowned=(it,T,vr)=>({...promote(it,14,vr),parts:[],hero:[1,.05],pos:[WAY[0][0],0,WAY[0][1],1],k:.4});
+export const SHOWS={hero:{k:7,n:64,box:[3.6,1.75,0],day:promote,still:crowned,cues:{play:'pawn',loop:HL,home:HL-.5,hops:HOPS,hop:HOP,wake:TURN-.3,peak:TURN+1,fall:FALL,back:[0,1,2,3].map(i=>FALL+1.6+i*.75),step:.55}},ring:{k:6,n:46,box:[3.1*.68,4.8*.68,0],day:ringed,still:lit},totem:{k:5,n:175,box:FREE,day:totem,cues:{hit:HIT,dark:HIT+1.9,leave:LEAVE,boom:BOOM,back:BACK,home:HOME}/* pour les bruitages */},day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
 export const PVS=`#version 300 es
 uniform mat4 VP;uniform float age,flip,amt,kind,flare;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc,tone,trail;out vec3 c;out vec2 U;flat out float A;
 float h(float n){return fract(sin(n*91.345+2.17)*47453.5453);}
@@ -68,6 +94,15 @@ void main(){float i=float(gl_InstanceID);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>
   vec3 u=vec3(cos(y),0.,sin(y)),v=vec3(-sin(y)*cos(t),sin(t),cos(y)*cos(t)),n3=cross(u,v);
   float s=(n<0.?0.:1.)*smoothstep(h(i+.7)*.7,h(i+.7)*.7+.3,amt)*(1.-smoothstep(T+1.8,T+3.,a));p+=(u*q.x*.15+v*q.y*.25)*s;
   float g=h(i+.8);c=g<.42?vec3(.13,.45,.86):g<.78?vec3(.8,.82,.85):vec3(.95,.58,.1);float d=abs(dot(n3,normalize(spl.xyz-p)));c*=(.22+.75*d+(g<.78?.15:.9)*pow(d,14.))*beam(p);}
+ else if(kind>6.5){/* brume au ras du socle, puis des éclats d'or qui sortent du miroir au moment du sacre */
+  vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1])),l;
+  if(i<14.){float life=7.+4.*h(i),a=age/life+h(i+.2),n=floor(a),f=a-n,j=i+n*37.,an=h(j+.4)*6.2832,ra=1.2+box.x*.62*h(j+.6);l=vec3(cos(an)*ra+f*.7,0.,sin(an)*ra);p=at+vec3(l.x*trail.y+l.z*trail.z,box.y+.42+.25*f,-l.x*trail.z+l.z*trail.y)+R*q.x*(1.5+.9*h(j+.8))+T*q.y*(.55+.3*h(j+.1));A=1.+mod(j,89.)+.98*smoothstep(0.,.3,f)*smoothstep(1.,.55,f);c=vec3(.62,.72,.78);}
+  else{float life=1.8+2.2*h(i),a=age/life+h(i+.2),n=floor(a),f=a-n,j=i+mod(n,97.)*31.,x=h(j+.1)*2.-1.;l=vec3(x*1.4+x*f*1.1,mix(.7,5.2,h(j+.3))+f*(1.2+h(j)),-1.5+f*f*3.4*h(j+.6));p=at+vec3(l.x*trail.y+l.z*trail.z,box.y+l.y,-l.x*trail.z+l.z*trail.y);
+   float w=(VP*vec4(p,1.)).w*.0011,z=max(mix(.06,.02,f)*(.6+.8*h(j+.8))*2.4,w*2.);A=.95*amt*min(1.,flare*1.3)*step(h(i+.77),.12+flare)*smoothstep(0.,.08,f)*smoothstep(1.,.4,f);c=mix(vec3(1.,.78,.4),vec3(.95,.42,.1),f)*2.2;p+=(R*q.x+T*q.y)*z;}}
+ else if(kind>5.5){/* braises : elles se détachent de l'anneau et de la lave, montent en tournoyant, s'éteignent */
+  float low=step(.62,h(i+.35)),life=2.4+2.6*h(i),a=age/life+h(i+.2),n=floor(a),f=a-n,j=i+mod(n,97.)*31.,an=h(j+.1)*6.2832+f*(h(j+.6)-.5)*2.4,zz=box.y/4.8,ra=mix(box.x,2.4*zz*h(j+.5),low)*(1.+.25*f*h(j+.7));vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));
+  p=at+vec3(sin(an)*ra+.22*sin(f*9.+j),mix(box.y,1.2*zz,low)+(2.+3.6*h(j+.3))*zz*f,cos(an)*ra+.2*cos(f*7.+j*2.));float w=(VP*vec4(p,1.)).w*.0011,z=mix(.085,.03,f)*(.6+.8*h(j+.8))*zz,r=max(z*2.2,w*2.);
+  A=amt*flare*step(h(i+.77),.25+flare*.8)*smoothstep(0.,.08,f)*smoothstep(1.,.35,f)*(.7+.3*sin(age*13.+j));c=mix(vec3(1.,.55,.14),vec3(.9,.09,.01),f)*2.4;p+=(R*q.x+T*q.y)*r;}
  else if(kind>4.5){/* totem : 0 l'éclat, 1 à 14 les flammes des âmes, le reste jaillit en pixels, rebondit et s'efface */
   vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1])),l;float z=.1;
   if(i<.5){A=amt*flare;c=vec3(.78,1.,.34);p=sun.xyz;z=7.;p+=normalize(cross(R,T))*1.2;A=A<.01?0.:A+2.;}
@@ -103,6 +138,8 @@ precision highp float;in vec3 c;in vec2 U;flat in float A;uniform float kind,amt
 float h1(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n>>8)/16777216.;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 void main(){if(kind<.5){o=vec4(c,1.);return;}
+ if(kind>6.5&&A>=1.){float s=floor(A)*5.1,e=exp(-dot(U,U)*2.6)*smoothstep(1.,.6,length(U))*fract(A)*amt;if(e<.01)discard;float d=e*smoothstep(.25,.85,vn(vec2(U.x*1.6+s-age*.12,U.y*1.1+s))*.65+vn(vec2(U.x*4.+s,U.y*2.6-age*.2+s))*.35)*.2;o=vec4(c*d*.5,d*.45);return;}
+ if(kind>5.5){float d=dot(U,U);o=vec4(c*(exp(-d*14.)*1.3+exp(-d*3.5)*.16)*smoothstep(1.,.5,d)*A,0.);return;}
  if(kind>4.5){if(A<1.5){o=vec4(c*A,A);return;}/* pixels nets ; l'éclat : un halo et quatre rayons */
   float r=length(U),k=A-2.;vec2 a=abs(U);float g=pow(max(0.,1.-r),3.)*.55+exp(-r*r*34.)*.9+(exp(-a.y*46.-a.x*3.6)+exp(-a.x*46.-a.y*3.6))*.9*smoothstep(1.,.45,r);o=vec4(mix(c,vec3(1.,1.,.8),exp(-r*r*22.)*.7)*g*k,0.);return;}
  if(kind>3.5){float v=clamp(U.y*.5+.5,0.,1.),s=floor(A)*7.3,x=U.x+(vn(vec2(v*2.1-age*.28+s,s))-.5)*1.4*v,w=mix(.38,.62,v);

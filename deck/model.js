@@ -298,7 +298,7 @@ export function build(ghost){
   {/* chacune à l'endroit le plus haut où elle tient, par colonnes de 4 px */const n=ATLAS/4-1,sk=new Int32Array(n).fill(4);for(const d of[...decals].sort((a,b)=>b.r[3]-a.r[3])){const r=d.r,w=Math.ceil((r[2]+4)/4);let bx=0,by=1e9;for(let x=0;x+w<=n;x++){if(x&&sk[x]===sk[x-1])continue;let y=0;for(let i=x;i<x+w&&y<by;i++)y=Math.max(y,sk[i]);if(y<by){by=y;bx=x}}r[0]=4+bx*4;r[1]=by;sk.fill(by+r[3]+4,bx,bx+w);AH=Math.max(AH,by+r[3]+4)}if(AH>4096)throw Error('atlas')
     DR.forEach((r,i)=>{if(r){D[i*2]=(r[0]+D[i*2]*r[2])/ATLAS;D[i*2+1]=(r[1]+D[i*2+1]*r[3])/AH}else D[i*2]=D[i*2+1]=-1})}
   /* ---------- carte de lumière : rangement des rectangles ---------- */
-  const LM=1280,ord=charts.map((c,i)=>i).sort((a,b)=>charts[b].tv-charts[a].tv||charts[b].tu-charts[a].tu);
+  const LM=1360/* trois côte à côte doivent tenir dans 4096 */,ord=charts.map((c,i)=>i).sort((a,b)=>charts[b].tv-charts[a].tv||charts[b].tu-charts[a].tu);
   /* étagères, avec réemploi de la place restante */
   const sh=[];let top=0;
   for(const i of ord){const c=charts[i];let s=sh.find(s=>s.h>=c.tv&&s.x+c.tu<=LM&&(s.h<=c.tv*1.25+2));if(!s){if(top+c.tv>LM)s=sh.find(s=>s.h>=c.tv&&s.x+c.tu<=LM);if(!s){s={x:0,y:top,h:c.tv};top+=c.tv;sh.push(s)}}c.x=s.x;c.y=s.y;s.x+=c.tu}

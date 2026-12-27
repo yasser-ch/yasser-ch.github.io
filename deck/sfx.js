@@ -19,6 +19,23 @@ export function compose(ac,out,z,q){
     hiss=(T,dur,v,o={})=>{if(!ok(T))return;const s=ac.createBufferSource();s.buffer=o.grit?grit:fine;s.loop=true;chain(s,at(T),dur,v,o)},
     clank=(T,v,pan=0)=>[611,977,1483,2210].forEach((f,i)=>tone(T,f,f*.995,.34-.05*i,v/(1+i*.6),'triangle',{pan,rev:.5}));
 
+  /* From zero to Hero : le pion saute de pavé en pavé, chaque bond une note plus haut ; le miroir s'éveille, la reine paraît */
+  if(q.play==='pawn'){
+    const tap=(T,v,n,pan)=>{tone(T,215,118,.11,.5*v,'sine',{att:.002,rev:.12,pan});tone(T,1240,1190,.05,.13*v,'triangle',{att:.001,rev:.3,pan});tone(T,2310,2270,.035,.05*v,'triangle',{att:.001,rev:.3,pan});hiss(T,.045,.3*v,{att:.001,f:2100,f2:900,type:'bandpass',Q:1.1,pan,rev:.2});
+      const f=note(n);tone(T+.012,f,f,1.1,.075*v,'sine',{rev:.7,pan});tone(T+.012,f*2,f*2,.5,.022*v,'triangle',{rev:.7,pan})};
+    q.hops.forEach((h,i)=>{const p=.3-.1*i;hiss(h+.03,q.hop*.85,.05,{att:q.hop*.4,f:700,f2:1500,type:'bandpass',Q:1.4,pan:p});tap(h+q.hop,1.25+.09*i,5+i,p)});
+    /* la brume se lève : un souffle qui s'ouvre, des notes de verre de plus en plus serrées */
+    const P=q.peak,W=P-q.wake;hiss(q.wake,W+.5,.17,{att:W*.92,f:320,f2:3400,type:'bandpass',Q:1.1,rev:.5});tone(q.wake,55,82.4,W+.4,.16,'sine',{att:W*.9,rev:.2});
+    for(let i=0;i<11;i++){const k=i/11,f=note(8+i);tone(q.wake+W*(1-Math.pow(1-k,1.6)),f,f,.45,.022+.035*k,'sine',{rev:.8,pan:Math.sin(i*1.7)*.6})}
+    /* le sacre : un souffle grave, un accord large et chaud, comme un choeur au loin */
+    tone(P,98,41,1.5,.5,'sine',{att:.012,rev:.2});hiss(P,1.4,.13,{att:.02,f:5200,f2:420,rev:.7});
+    [0,3,5,7,8,10].forEach((n,i)=>{const f=note(n),pn=(i-2.5)*.24;for(const d of[.9965,1.0035])tone(P-.05,f*d,f*d,4.6-.25*i,.07-.006*i,'sawtooth',{att:.42,hold:1.3,f:430+130*i,f2:260+60*i,rev:.8,pan:d<1?pn:-pn})});
+    [10,12,13,15].forEach((n,i)=>{const f=note(n);tone(P+.06+i*.11,f,f,2.4,.095-.01*i,'sine',{rev:.9,pan:(i-1.5)*.3});tone(P+.06+i*.11,f*2.76,f*2.76,.5,.014,'sine',{rev:.8})});
+    /* les étincelles sortent du miroir et retombent */
+    for(let i=0;i<26;i++){const d=.25+3.4*Math.pow(rnd(i),1.3),f=note(15+(rnd(i+50)*10|0));tone(P+d,f,f,.22+.2*rnd(i+9),.055*(1-d/4.4),'sine',{rev:.8,pan:rnd(i+80)*1.6-.8})}
+    /* le reflet se défait, le pion repart d'où il vient, à pas feutrés */
+    hiss(q.fall,1.7,.09,{att:.5,f:2600,f2:300,type:'bandpass',Q:1,rev:.6});[13,12,10,8,7].forEach((n,i)=>{const f=note(n);tone(q.fall+.12+i*.2,f,f,.9,.038-.004*i,'sine',{rev:.9,pan:.4-.2*i})});
+    q.back.forEach((h,i)=>tap(h+q.step,.65-.06*i,7-i,0+.1*i));return}
   /* le coup */
   tone(q.hit,170,46,.24,.75,'sine',{rev:.1});tone(q.hit,260,84,.13,.16,'square',{f:1500});hiss(q.hit,.12,.42,{grit:1,f:1900,f2:500,type:'bandpass'});clank(q.hit+.03,.06,-.15);
   /* les lanternes toussent, puis s'éteignent */
@@ -50,6 +67,7 @@ export function sfx(){
   return{
     /* à chaque image : la scène en cours (ou rien) et l'instant où elle en est */
     tick(q,T){
+      if(q&&q.loop&&T>0)T%=q.loop;/* une scène qui recommence */
       if(!q||document.hidden||!wanted())return cut();
       if(run){if(run.q!==q||T<run.T-.5)cut();else{run.T=T;if(!run.end&&T>q.home+2){run.end=true;quiet(1)}return}}
       if(T>q.home)return;
