@@ -54,7 +54,9 @@ export function guest({root,T,fx,back}){
     d.classList.add('dk-side');keys.forEach((k,i)=>dl.append(k,vals[i]));b.append(el('h2','',it.name),el('p','',it.desc),dl);
     const flip=it.top?el('button','cy-btn dk-flip'):null;if(flip){flip.type='button';flip.onclick=()=>c.turn&&c.turn();b.append(flip)}
     if(it.song&&mus.wanted){c.tune=mus.song(it.song);b.append(c.tune.box)}
-    c.write=()=>{keys[0].textContent=T('Proposé par','Submitted by');keys[1].textContent=T('Envoyé le','Sent on');keys[2].textContent=T('Ajouté le','Added on');vals[1].textContent=date(it.submitted);vals[2].textContent=date(it.approved);
+    /* bruitages : un interrupteur, le même choix que pour les chansons */
+    const snd=it.fx&&mus.wanted&&!matchMedia('(prefers-reduced-motion:reduce)').matches?el('button','dk-now dk-snd'):null;if(snd){snd.type='button';snd.onclick=()=>{try{localStorage.setItem('ych_song',wanted()?'0':'1')}catch(e){}c.write()};b.append(snd)}
+    c.write=()=>{if(snd){snd.textContent='♪ '+(wanted()?T('Effets sonores : activés','Sound effects: on'):T('Effets sonores : coupés','Sound effects: off'));snd.setAttribute('aria-pressed',wanted())}keys[0].textContent=T('Proposé par','Submitted by');keys[1].textContent=T('Envoyé le','Sent on');keys[2].textContent=T('Ajouté le','Added on');vals[1].textContent=date(it.submitted);vals[2].textContent=date(it.approved);
       d.querySelector('.cy-dbar button').setAttribute('aria-label',T('Fermer','Close'));if(flip)flip.textContent=c.up?T('Voir la montagne, de face','See the mountain, from the front'):T('Voir la fleur, de dessus','See the flower, from above')};c.write();
     d.addEventListener('close',()=>{if(c.quiet){c.quiet--;return}if(card===c)card=null;
       /* avec une chanson, la fiche s'efface en même temps que le son au lieu de disparaître d'un coup */

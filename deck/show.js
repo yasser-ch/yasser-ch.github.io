@@ -1,6 +1,7 @@
 /* Mise en scène d'un objet ouvert : ce qui tombe autour de lui. Tout est calculé sur la carte graphique à partir du temps, rien n'est stocké.
    day : le soleil d'ALPENGLOW fait le tour de son anneau, la lumière change avec lui. Une journée dure 31 s, comme le passage de sa chanson.
    spell : la baguette lance son sort, une lueur monte jusqu'à la pointe et les objets voisins s'élèvent. steam : le tajine vient d'être servi.
+   totem : le gardien tombe, son Totem d'immortalité le sauve. Une seule fois, puis restent les flammes des âmes.
    confetti : ciel, blanc et or, qui voltigent, se posent sur le bureau puis s'effacent. snow : une petite tempête, avec des rafales. */
 /* étapes : angle sur l'anneau, soleil (force, couleur), lampe de musée (force, couleur), cime, centre de la légende par rapport à l'astre */
 const DAY=[
@@ -34,9 +35,28 @@ function spell(it,T){
 /* tout juste servi : une braise invisible devant le plat, qui vacille */
 function served(it,T){const w=Math.sin(T*7.3)*.5+Math.sin(T*11.9+1)*.3+Math.sin(T*3.1+2)*.6,k=1+.13*w;
   return{...OLD,sun:[it.at[0]-3.4+.25*Math.sin(T*2.3),1.5+.2*w,it.at[2]+7.2],k:1.9*k,c:[1,.42,.12],f:.92,t:[1,.86,.66],glint:[it.at[0]-1.5+.9*Math.sin(T*.8),9+.5*w,it.at[2]-11+.8*Math.cos(T*.63),k]}}
-export const SHOWS={day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
+/* The Last Guardian : un coup, les lanternes et le regard s'éteignent, il bascule ; le totem quitte sa main, tourne, éclate ; il se redresse */
+const HIT=1.2,LEAVE=3.3,BOOM=5.4,BACK=7.9,HOME=9.8,FREE=[3.5,9.2,2.6],LAMPS=[[3.2,2.8,2.1],[-2.45,3.95,-4.65]];
+const mul=(a,b)=>{const o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o.push(a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]);return o},
+  tr=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],ry=(a,k=1)=>{const c=Math.cos(a)*k,s=Math.sin(a)*k;return[c,0,-s,0,0,k,0,0,s,0,c,0,0,0,0,1]},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]},all=(...m)=>m.reduce(mul);
+function totem(it,T,vr){
+  T=Math.max(0,T);const c=Math.cos(it.rot),s=Math.sin(it.rot),put=p=>[it.at[0]+p[0]*c+p[2]*s,it.at[1]+p[1],it.at[2]-p[0]*s+p[2]*c],b=T-BOOM,h=T-HIT,
+    out=ss(clamp((T-LEAVE)/1.6))*(1-ss(clamp((T-BACK)/(HOME-BACK)))),boom=b>0?Math.exp(-b*1.7):0,charge=ss(clamp((T-LEAVE+.5)/(BOOM-LEAVE+.5))),
+    /* les flammes vacillent, faiblissent par à-coups, meurent, et reviennent d'un coup */
+    flick=.93+.05*Math.sin(T*9.1)+.04*Math.sin(T*14.7+1),gut=clamp(1-h/1.9),
+    life=b>0?ss(clamp(b/.3))*(flick+1.1*Math.exp(-b*1.5)):h>0?gut*(.55+.45*Math.sin(h*17)*Math.sin(h*7.3+1)):flick,
+    lean=b>0?.44*Math.exp(-b*3.6)*Math.cos(b*8.5):.44*Math.pow(clamp((h-.5)/(BOOM-HIT-.5)),1.7)+(h>0?.07*Math.exp(-h*4)*Math.sin(Math.min(h*14,3.14)):0),
+    glow=b>0?.12*out+2.2*boom:.75*charge*(.8+.2*Math.sin(T*11)),hurt=h>0?Math.exp(-h*3.2)*clamp(h*20):0,parts=[];let spot=null;const lamp=put([2.7,3.6,4.2]),free=put([FREE[0],FREE[1]+.22*Math.sin(T*1.7),FREE[2]]);
+  if(vr&&vr['guardian.totem']){const v=vr['guardian.totem'],w=vr['guardian.body'],q=v.slice(2),
+      body=all(tr(...it.at),ry(it.rot),tr(lean>0?-1.5:1.5,2.05,-.25),rz(lean),tr(lean>0?1.5:-1.5,-2.05,.25),ry(-it.rot),tr(...it.at.map(a=>-a))),
+      hand=[0,1,2].map(i=>body[i]*q[0]+body[4+i]*q[1]+body[8+i]*q[2]+body[12+i]),turn=Math.PI*4*(ss(clamp((T-LEAVE-.1)/(BOOM-LEAVE-.2)))+ss(clamp((b-.75)/(HOME-BOOM-.75))))/* de face au moment où il éclate */,size=1+.5*out+(b>0?.45*Math.exp(-b*3)*clamp(b*14):0);
+    spot=hand.map((a,i)=>mix(a,free[i],out));parts.push([v[0],v[1],glow,0],all(tr(...hand.map((a,i)=>mix(a,free[i],out))),ry(it.rot),rz(lean*(1-out)),ry(turn,size),ry(-it.rot),tr(...q.map(a=>-a))),[w[0],w[1],0,hurt],body)}
+  const k=out>0||charge>0&&b<0?1:0,g=k*(b>0?out:charge);
+  return{...OLD,sun:lamp.map((a,i)=>mix(a,(spot||free)[i],Math.min(1,g*6))),k:mix(.55*life,b>0?.25+4.2*boom:1.1*charge,g),c:[mix(.12,.85,g),mix(.8,1,g),mix(1,.36,g)],
+    f:b>0?1+.5*boom:mix(1,.3,ss(clamp(h/2.4))),t:[mix(1,.8,g),mix(.93,1,g),mix(.82,.72,g)],flare:b>0?boom:.22*charge,trail:[life,c,s],life:[...(vr&&vr[it.id]||[0,0]).slice(0,2),life],parts}}
+export const SHOWS={totem:{k:5,n:175,box:FREE,day:totem,cues:{hit:HIT,dark:HIT+1.9,leave:LEAVE,boom:BOOM,back:BACK,home:HOME}/* pour les bruitages */},day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
 export const PVS=`#version 300 es
-uniform mat4 VP;uniform float age,flip,amt,kind;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc,tone,trail;out vec3 c;out vec2 U;flat out float A;
+uniform mat4 VP;uniform float age,flip,amt,kind,flare;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc,tone,trail;out vec3 c;out vec2 U;flat out float A;
 float h(float n){return fract(sin(n*91.345+2.17)*47453.5453);}
 /* dans le faisceau, on brille ; dehors, on se devine */
 float beam(vec3 p){vec3 ax=normalize(spc.xyz-spl.xyz);float r=length(p-spl.xyz-ax*dot(p-spl.xyz,ax));return mix(.1,1.,1.-smoothstep(spc.w*.7,spc.w*1.6,r));}
@@ -48,6 +68,17 @@ void main(){float i=float(gl_InstanceID);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>
   vec3 u=vec3(cos(y),0.,sin(y)),v=vec3(-sin(y)*cos(t),sin(t),cos(y)*cos(t)),n3=cross(u,v);
   float s=(n<0.?0.:1.)*smoothstep(h(i+.7)*.7,h(i+.7)*.7+.3,amt)*(1.-smoothstep(T+1.8,T+3.,a));p+=(u*q.x*.15+v*q.y*.25)*s;
   float g=h(i+.8);c=g<.42?vec3(.13,.45,.86):g<.78?vec3(.8,.82,.85):vec3(.95,.58,.1);float d=abs(dot(n3,normalize(spl.xyz-p)));c*=(.22+.75*d+(g<.78?.15:.9)*pow(d,14.))*beam(p);}
+ else if(kind>4.5){/* totem : 0 l'éclat, 1 à 14 les flammes des âmes, le reste jaillit en pixels, rebondit et s'efface */
+  vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1])),l;float z=.1;
+  if(i<.5){A=amt*flare;c=vec3(.78,1.,.34);p=sun.xyz;z=7.;p+=normalize(cross(R,T))*1.2;A=A<.01?0.:A+2.;}
+  else if(i<14.5){float s=mod(i,2.),w=2.2+1.6*h(i),a=age/w+h(i+.3),n=floor(a),f=a-n,j=i+n*29.;l=mix(vec3(${LAMPS[0].map(v=>v.toFixed(2))}),vec3(${LAMPS[1].map(v=>v.toFixed(2))}),s);
+   l+=vec3((h(j)*2.-1.)*.75+.22*sin(f*7.+j),.5+f*3.6,(h(j+.4)*2.-1.)*.75);z=mix(.17,.05,f);A=amt*min(1.,trail.x)*smoothstep(0.,.15,f)*smoothstep(1.,.5,f)*.85;c=mix(vec3(.2,.95,1.),vec3(.02,.45,.65),f)*1.1;p=at+vec3(l.x*trail.y+l.z*trail.z,l.y,-l.x*trail.z+l.z*trail.y);}
+  else{float a=age-${(1.6+BOOM).toFixed(2)}-step(.45,h(i+.9))*h(i+.2)*1.1,an=h(i+.1)*6.2832,e=h(i+.5),sp=mix(1.6,6.2,h(i+.3)),g=11.,vy=mix(-1.,9.,e);vec2 d=vec2(cos(an),sin(an))*sp;
+   float y0=box.y,G=1.85,t=(vy+sqrt(vy*vy+2.*g*(y0-G)))/g;vec2 w=box.xz+d*t;if(max(abs(w.x),abs(w.y))>5.8){G=.08;t=(vy+sqrt(vy*vy+2.*g*(y0-G)))/g;}
+   float v2=(g*t-vy)*.36,t2=2.*v2/g,b=a-t,q=min(a,t)+.45*clamp(b,0.,t2);l=vec3(box.x+d.x*q,a<t?y0+vy*a-.5*g*a*a:G+max(0.,v2*b-.5*g*b*b),box.z+d.y*q);
+   float en=t+t2+.3+1.6*h(i+.7);z=mix(.1,.21,h(i+.6))*smoothstep(en,en-.9,a);A=a<0.?0.:amt*smoothstep(en,en-.25,a);
+   float m=h(i+.8);c=(h(i+.4)<.36?vec3(1.,.62+.2*m,.04):vec3(.05+.16*m,.85,.08))*mix(1.15,.6,clamp(a/en,0.,1.));p=at+vec3(l.x*trail.y+l.z*trail.z,l.y,-l.x*trail.z+l.z*trail.y);}
+  p+=(R*q.x+T*q.y)*z;}
  else if(kind>3.5){/* vapeur : de fins voiles qui naissent un peu partout sur le plat, montent, se dissipent, et renaissent ailleurs */
   float life=5.+3.5*h(i),a=age+h(i+.2)*life,n=floor(a/life),f=a/life-n,j=i+n*37.,an=i*2.39996+n*1.1+h(j+.4),ra=4.*sqrt((i+.3+.5*h(j+.6))/12.);
   vec3 R=normalize(vec3(VP[0][0],VP[1][0],VP[2][0])),T=normalize(vec3(VP[0][1],VP[1][1],VP[2][1]));A=1.+mod(j,89.)+.98*smoothstep(0.,.35,f)*smoothstep(1.,.55,f);c=tone;
@@ -72,6 +103,8 @@ precision highp float;in vec3 c;in vec2 U;flat in float A;uniform float kind,amt
 float h1(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n>>8)/16777216.;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 void main(){if(kind<.5){o=vec4(c,1.);return;}
+ if(kind>4.5){if(A<1.5){o=vec4(c*A,A);return;}/* pixels nets ; l'éclat : un halo et quatre rayons */
+  float r=length(U),k=A-2.;vec2 a=abs(U);float g=pow(max(0.,1.-r),3.)*.55+exp(-r*r*34.)*.9+(exp(-a.y*46.-a.x*3.6)+exp(-a.x*46.-a.y*3.6))*.9*smoothstep(1.,.45,r);o=vec4(mix(c,vec3(1.,1.,.8),exp(-r*r*22.)*.7)*g*k,0.);return;}
  if(kind>3.5){float v=clamp(U.y*.5+.5,0.,1.),s=floor(A)*7.3,x=U.x+(vn(vec2(v*2.1-age*.28+s,s))-.5)*1.4*v,w=mix(.38,.62,v);
   float e=exp(-x*x/(w*w))*smoothstep(0.,.3,v)*pow(1.-v,1.4)*smoothstep(1.,.7,abs(U.x))*fract(A)*.4*amt;if(e<.008)discard;/* rien à voir ici : on ne calcule pas la suite */
   float d=smoothstep(.22,.9,vn(vec2(x*1.7+s,v*2.2-age*.42+s))*.68+vn(vec2(x*4.3+s,v*5.5-age*.85))*.32)*e;o=vec4(c*vec3(.86,.84,.82)*d,d*.6);return;}

@@ -289,15 +289,10 @@ export function build(ghost){
   /* solide de révolution : profil [[rayon,hauteur],…] lissé, normales comprises */
   const lathe=(pr,o)=>{const n=pr.length-1,c=(t,k)=>{t=Math.min(n-1e-6,Math.max(0,t));const i=t|0,f=t-i,a=pr[Math.max(0,i-1)][k],b=pr[i][k],e=pr[i+1][k],d=pr[Math.min(n,i+2)][k];return .5*(2*b+(e-a)*f+(2*a-5*b+4*e-d)*f*f+(3*b-a-3*e+d)*f*f*f)};
     patch((u,v)=>{const a=u*Math.PI*2+Math.PI/* couture au dos */,t=v*n,R=Math.max(0,c(t,0)),y=c(t,1),dr=c(t+.02,0)-c(t-.02,0),dy=c(t+.02,1)-c(t-.02,1),q=norm([Math.sin(a)*dy,-dr,Math.cos(a)*dy]);return[Math.sin(a)*R,y,Math.cos(a)*R,...q]},o.n||32,o.seg||n*6,{d:2.5,...o})};
-  const kit={at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,magic:1,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
+  /* pièce mobile d'un objet : ses points et son centre, sans rien changer à la forme */
+  const mark=(n,f)=>{const v=P.length;f();const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=v;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i])}vr[n]=[v/3,P.length/3,...lo.map((a,i)=>(a+hi[i])/2)]};
+  const kit={mark,at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,magic:1,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
   const part={},vr={};for(const it of ITEMS){const a=[Lo.length,F.length],v0=P.length/3;at(...it.at,()=>it.make(kit),0,it.rot||0);part[it.id]=[...a,Lo.length,F.length];vr[it.id]=[v0,P.length/3]/* ses points, pour pouvoir le soulever */}
-  /* polaroid d'Atlas */
-  at(-30,.06,18.6,()=>{box(8.4,.1,10,.02,{c:hex(0xe6e2d8),r:.5,d:4});at(0,.062,-.75,()=>quad(7.2,7.2,{c:hex(0xe6e2d8),r:.25,d:4,dec:decal(400,400,'atlas')}),-Math.PI/2);
-    label(0,.062,3.85,6.6,1.25,decal(330,62,(x,w,h)=>{x.fillStyle='#1b1d20';x.font='italic 600 31px '+MONO;x.textAlign='center';x.fillText('Atlas, SOC lead',w/2,40)}),{c:hex(0xe6e2d8),r:.5},1)},0,.33);
-  hot.push({id:'atlas',c:[-30,.3,18.6],r:4.4});
-  /* clé de sécurité et tournevis : un établi, pas une vitrine */
-  at(-20.5,0,23,()=>{at(0,.75,0,()=>{at(-4.6,0,0,()=>cyl(.75,5.4,{...orange,n:8,b:.2,d:3}),0,0,-Math.PI/2);at(.8,0,0,()=>cyl(.2,6.4,{...steel,n:10,d:2}),0,0,-Math.PI/2)})},0,.42);
-
   /* rangement des étiquettes, de la plus haute à la plus basse */
   let AH=0;/* hauteur de l'image : selon ce qu'il y a à ranger */
   {/* chacune à l'endroit le plus haut où elle tient, par colonnes de 4 px */const n=ATLAS/4-1,sk=new Int32Array(n).fill(4);for(const d of[...decals].sort((a,b)=>b.r[3]-a.r[3])){const r=d.r,w=Math.ceil((r[2]+4)/4);let bx=0,by=1e9;for(let x=0;x+w<=n;x++){if(x&&sk[x]===sk[x-1])continue;let y=0;for(let i=x;i<x+w&&y<by;i++)y=Math.max(y,sk[i]);if(y<by){by=y;bx=x}}r[0]=4+bx*4;r[1]=by;sk.fill(by+r[3]+4,bx,bx+w);AH=Math.max(AH,by+r[3]+4)}if(AH>4096)throw Error('atlas')
