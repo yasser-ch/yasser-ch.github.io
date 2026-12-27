@@ -1,24 +1,75 @@
-/* Bruitages d'une scène, fabriqués en direct, sans aucun fichier : un coup, les lanternes qui toussent, le totem qui monte, l'éclat, les pixels qui retombent.
+/* Bruitages fabriqués en direct, sans aucun fichier : le changement d'édition (swap), et les scènes des objets (tick) : un coup, les lanternes qui toussent, le totem qui monte, l'éclat, les pixels qui retombent.
    Les instants viennent de show.js (cues), donc le son et l'image ne peuvent pas se décaler. */
 import * as mus from './song.js';
 const wanted=()=>!mus.wanted||mus.wanted();
 const rnd=n=>{const s=Math.sin(n*127.1+3.7)*43758.5453;return s-Math.floor(s)};
 const PENTA=[0,2,4,7,9],note=i=>220*Math.pow(2,(PENTA[i%5]+12*Math.floor(i/5))/12);/* la majeur, cinq notes */
 
-/* écrit toute la scène d'avance ; z : instant du début de la scène sur l'horloge du son, ce qui est déjà passé est sauté */
-export function compose(ac,out,z,q){
-  const sr=ac.sampleRate,noise=(hold,sec=2)=>{const b=ac.createBuffer(1,sr*sec|0,sr),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){if(i%hold===0)v=Math.random()*2-1;d[i]=v}return b},fine=noise(1),grit=noise(9);/* grit : du bruit en gros grains, comme les vieilles consoles */
-  const verb=ac.createConvolver(),wet=ac.createGain();{const n=sr*2.2|0,b=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=b.getChannelData(c);let y=0;for(let i=0;i<n;i++){const k=i/n;y+=(Math.random()*2-1-y)*(.6-.45*k);d[i]=y*Math.pow(1-k,3)}}verb.buffer=b;wet.gain.value=.5;verb.connect(wet);wet.connect(out)}
-  const chain=(src,t,dur,v,{att=.004,pan=0,rev=.25,f,f2,type='lowpass',Q=.7,hold=0}={})=>{
+/* bruits et écho de la pièce, calculés une seule fois : les refaire figerait l'image. grit : du bruit en gros grains, comme les vieilles consoles */
+const STOCK=new WeakMap();
+function stock(ac){let o=STOCK.get(ac);if(o)return o;const sr=ac.sampleRate,noise=hold=>{const b=ac.createBuffer(1,sr*2|0,sr),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){if(i%hold===0)v=Math.random()*2-1;d[i]=v}return b};
+  const n=sr*2.2|0,room=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=room.getChannelData(c);let y=0;for(let i=0;i<n;i++){const k=i/n;y+=(Math.random()*2-1-y)*(.6-.45*k);d[i]=y*Math.pow(1-k,3)}}
+  o={fine:noise(1),grit:noise(9),room};STOCK.set(ac,o);return o}
+
+/* les outils ; z : instant du début de la scène sur l'horloge du son, ce qui est déjà passé est sauté */
+function kit(ac,out,z){
+  const{fine,grit,room}=stock(ac),verb=ac.createConvolver(),wet=ac.createGain();verb.buffer=room;wet.gain.value=.5;verb.connect(wet);wet.connect(out);
+  const chain=(src,t,dur,v,{att=.004,pan=0,rev=.25,f,f2,type='lowpass',Q=.7,hold=0,wob}={})=>{
     const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);if(hold)g.gain.setValueAtTime(v,t+hold);g.gain.exponentialRampToValueAtTime(.0004,t+dur);let n=src;
-    if(f){const l=ac.createBiquadFilter();l.type=type;l.Q.value=Q;l.frequency.setValueAtTime(f,t);if(f2)l.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(l);n=l}
+    if(f){const l=ac.createBiquadFilter();l.type=type;l.Q.value=Q;l.frequency.setValueAtTime(f,t);if(f2)l.frequency.exponentialRampToValueAtTime(f2,t+dur);if(wob){/* filtre qui ondule : fréquence, profondeur */const w=ac.createOscillator(),d=ac.createGain();w.frequency.setValueAtTime(wob[0],t);w.frequency.exponentialRampToValueAtTime(wob[0]*.45,t+dur);d.gain.value=wob[1];w.connect(d);d.connect(l.frequency);w.start(t);w.stop(t+dur+.05)}n.connect(l);n=l}
     n.connect(g);n=g;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}
     n.connect(out);if(rev){const r=ac.createGain();r.gain.value=rev;n.connect(r);r.connect(verb)}src.start(t);src.stop(t+dur+.05)};
   const ok=T=>z+T>=ac.currentTime-.03,at=T=>Math.max(ac.currentTime,z+T);
-  const tone=(T,a,b,dur,v,type='sine',o)=>{if(!ok(T))return;const s=ac.createOscillator(),t=at(T);s.type=type;s.frequency.setValueAtTime(a,t);if(b!==a)s.frequency.exponentialRampToValueAtTime(b,t+dur);chain(s,t,dur,v,o)},
+  const tone=(T,a,b,dur,v,type='sine',o)=>{if(!ok(T))return;const s=ac.createOscillator(),t=at(T);s.type=type;s.frequency.setValueAtTime(a,t);if(b!==a)s.frequency.exponentialRampToValueAtTime(b,t+dur);if(o&&o.fm){/* timbre métallique : rapport, force */const m=ac.createOscillator(),d=ac.createGain();m.frequency.value=a*o.fm[0];d.gain.setValueAtTime(a*o.fm[1],t);d.gain.exponentialRampToValueAtTime(a*.05,t+dur);m.connect(d);d.connect(s.frequency);m.start(t);m.stop(t+dur+.05)}chain(s,t,dur,v,o)},
     hiss=(T,dur,v,o={})=>{if(!ok(T))return;const s=ac.createBufferSource();s.buffer=o.grit?grit:fine;s.loop=true;chain(s,at(T),dur,v,o)},
     clank=(T,v,pan=0)=>[611,977,1483,2210].forEach((f,i)=>tone(T,f,f*.995,.34-.05*i,v/(1+i*.6),'triangle',{pan,rev:.5}));
 
+  return{tone,hiss,clank}}
+
+/* changement d'édition, première moitié : le courant tombe, la machine s'essouffle, puis le noir respire jusqu'au retour de la lumière */
+export function dim(ac,out,z,ghost){
+  const{tone,hiss}=kit(ac,out,z);
+  tone(0,130,44,.3,.6,'sine',{att:.002,rev:.25});hiss(0,.05,.34,{att:.001,f:1700,f2:700,type:'bandpass',rev:.3});tone(0,820,790,.04,.1,'triangle',{att:.001,rev:.4});
+  for(const[a,b,v,p]of[[236,34,.17,-.35],[238.5,33,.17,.35],[472,58,.08,0]])tone(.03,a,b,1.6,v,'sawtooth',{att:.03,hold:.75,f:1900,f2:130,pan:p,rev:.35});
+  hiss(.03,1.5,.17,{att:.05,hold:.45,f:2300,f2:150,type:'bandpass',Q:.9,rev:.4});
+  [.1,.19,.31,.4,.56,.75].forEach((d,i)=>{hiss(d,.03,.13-.014*i,{att:.001,f:3200-260*i,type:'bandpass',Q:2,pan:i%2?.5:-.5,rev:.5});tone(d,1500-120*i,1100-110*i,.04,.03,'triangle',{att:.001,pan:i%2?.5:-.5,rev:.5})});
+  /* le noir : tenu long, coupé en douceur par la seconde moitié */
+  for(const[f,v,p]of ghost?[[55,.13,0],[82.6,.05,-.4],[116.8,.035,.4]]:[[55,.12,0],[82.4,.05,0]])tone(1,f,f*1.012,14,v,'triangle',{att:1.1,hold:8,f:340,pan:p,rev:.3});
+  if(ghost)[[.95,-.5],[1.35,.5]].forEach(([d,p])=>hiss(d,3.4,.08,{att:.8,hold:1.4,f:480,f2:1150,type:'bandpass',Q:3,pan:p,rev:.7}))}
+
+/* seconde moitié : z est l'instant où le courant revient. up : écrans allumés un à un ; lampe : la lampe, en dernier */
+const UP=[.85,1,1.22,1.34,1.6,2.05,2.35,2.6],LAMP=2.2;
+export function rise(ac,out,z,ghost){
+  const{tone,hiss}=kit(ac,out,z),click=(T,v,p)=>{hiss(T,.03,.24*v,{att:.001,f:2500,type:'bandpass',Q:1.6,pan:p,rev:.3});tone(T,180,95,.07,.3*v,'sine',{att:.001,pan:p,rev:.2})};
+  if(ghost){
+    /* la fumée : les vannes lâchent, le jet part des deux côtés, puis il s'étale et s'éteint en même temps qu'elle */
+    tone(0,74,33,1.3,.46,'sine',{att:.015,rev:.25});click(0,1,0);
+    for(const p of[-1,1]){hiss(.02+.03*p,1.5,.42,{att:.035,hold:.3,f:6400,f2:1500,type:'bandpass',Q:.5,pan:.35*p,rev:.35});hiss(.12,5.2,.27,{att:.45,hold:1.2,f:2600,f2:480,type:'bandpass',Q:.6,pan:.75*p,rev:.55});hiss(.9+.35*p,8.6,.14,{att:1.6,hold:3.4,f:950,f2:230,type:'bandpass',Q:.8,pan:.55*p,rev:.7})}
+    hiss(.05,3.2,.26,{att:.12,hold:.5,f:420,f2:110,rev:.3});
+    /* le tube au néon bégaie, accroche, puis bourdonne */
+    [[.05,.05],[.14,.03],[.21,.07],[.33,.03]].forEach(([d,l])=>{tone(d,100,100,l,.2,'sawtooth',{att:.001,hold:l*.7,f:2600,type:'bandpass',Q:.8,rev:.25});hiss(d,l,.16,{grit:1,att:.001,f:4200,type:'bandpass',Q:1.2,rev:.25})});
+    for(const p of[-1,1])tone(.42,100+p*.4,100+p*.4,3.4,.1,'sawtooth',{att:.01,hold:.5,f:2300,f2:700,type:'bandpass',Q:1.1,pan:.4*p,rev:.25});
+    /* une basse sale qui gronde, filtre qui ondule de moins en moins vite */
+    for(const[f,v,p]of[[41.2,.115,-.3],[41.75,.115,.3],[82.9,.075,0]])tone(.4,f,f*.985,4.6,v,'sawtooth',{att:.35,hold:1.9,f:520,f2:150,Q:6,wob:[7.5,330],pan:p,rev:.2});
+  }else{
+    /* retour à l'édition d'origine : la machine reprend son souffle, un accord franc et chaud */
+    click(0,1,0);for(const[a,b,v,p]of[[38,176,.19,-.3],[38.4,177.5,.19,.3]])tone(.02,a,b,1.7,v,'sawtooth',{att:1.1,f:160,f2:1100,pan:p,rev:.3});
+    hiss(.02,2.1,.17,{att:1.2,f:260,f2:1900,type:'bandpass',Q:.9,rev:.35});
+    for(const p of[-1,1])tone(1.2,55+p*.3,55+p*.3,3,.15,'sawtooth',{att:.4,hold:.9,f:420,f2:140,Q:3,pan:.3*p,rev:.2});
+  }
+  /* les écrans, chacun à sa place, puis la lampe */
+  UP.forEach((T,i)=>{const p=[0,-.3,0,-.3,.05,-.7,.7,.3][i],n=ghost?4+i%3:2;
+    /* une rafale de données : des bips au hasard, sans mélodie, et un claquement électrique */
+    hiss(T,.07,.17,{grit:1,att:.001,f:2900,f2:1200,type:'bandpass',Q:1.4,pan:p,rev:.25});
+    for(let k=0;k<n;k++){const a=260*Math.pow(11,rnd(i*9+k)),b=a*(.45+1.3*rnd(i*9+k+40));tone(T+.03+k*(.022+.02*rnd(i+k+70)),a,b,.03,ghost?.095:.06,'square',{att:.001,hold:.018,f:4600,pan:p*(k%2?-1:1),rev:.18})}
+    if(ghost&&i%3===1)tone(T+.02,2700,75,.16,.07,'sawtooth',{att:.001,f:5200,f2:300,pan:p,rev:.35})});
+  /* tout est en ligne : un servo monte et s'éteint */
+  tone(LAMP+.3,62,205,.5,ghost?.09:.058,'sawtooth',{att:.3,hold:.42,f:700,f2:1900,type:'bandpass',Q:3,pan:.2,rev:.25});
+  click(LAMP,.8,.25);[0,.09].forEach((d,i)=>hiss(LAMP+.05+d,.03,.06,{grit:1,att:.001,f:2600,type:'bandpass',Q:2,pan:.25}))}
+
+/* écrit toute la scène d'avance */
+export function compose(ac,out,z,q){
+  const{tone,hiss,clank}=kit(ac,out,z);
   /* From zero to Hero : le pion saute de pavé en pavé, chaque bond une note plus haut ; le miroir s'éveille, la reine paraît */
   if(q.play==='pawn'){
     const tap=(T,v,n,pan)=>{tone(T,215,118,.11,.5*v,'sine',{att:.002,rev:.12,pan});tone(T,1240,1190,.05,.13*v,'triangle',{att:.001,rev:.3,pan});tone(T,2310,2270,.035,.05*v,'triangle',{att:.001,rev:.3,pan});hiss(T,.045,.3*v,{att:.001,f:2100,f2:900,type:'bandpass',Q:1.1,pan,rev:.2});
@@ -61,20 +112,29 @@ export function compose(ac,out,z,q){
 }
 
 export function sfx(){
-  let ac=null,comp=null,run=null;
+  let ac=null,comp=null,run=null,dark=null;
   const quiet=v=>window.CySound&&CySound.duck&&CySound.duck(v);/* la musique du site baisse, puis revient */
   const cut=()=>{if(!run)return;const r=run;run=null;const t=ac.currentTime;r.g.gain.cancelScheduledValues(t);r.g.gain.setTargetAtTime(0,t,.09);setTimeout(()=>r.g.disconnect(),700);quiet(1)};
+  const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ac=new A();comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination)}return true},
+    bus=()=>{const g=ac.createGain(),v=window.CySound&&CySound.volume?CySound.volume():0;g.gain.value=.6*(v?Math.max(.3,Math.min(1.5,v/5)):1);g.connect(comp);return g},
+    fade=(g,k)=>{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,k);setTimeout(()=>g.disconnect(),k*8000)};
   return{
+    /* changement d'édition : on = false quand tout s'éteint, true quand le courant revient */
+    swap(on,ghost){
+      if(dark&&ac){fade(dark,.22);dark=null}
+      if(document.hidden||!wanted()||!wake()){if(on)quiet(1);return}
+      const g=bus();if(ac.state!=='running'){ac.resume();setTimeout(()=>{if(ac&&ac.state!=='running')g.disconnect()},400)}/* pas de geste, pas de son : rien ne doit sortir en retard */
+      (on?rise:dim)(ac,g,ac.currentTime+.02,ghost);if(on)setTimeout(()=>{g.disconnect();if(!run&&!dark)quiet(1)},ghost?11500:6500);else{dark=g;quiet(.25)}},
     /* à chaque image : la scène en cours (ou rien) et l'instant où elle en est */
     tick(q,T){
       if(q&&q.loop&&T>0)T%=q.loop;/* une scène qui recommence */
       if(!q||document.hidden||!wanted())return cut();
       if(run){if(run.q!==q||T<run.T-.5)cut();else{run.T=T;if(!run.end&&T>q.home+2){run.end=true;quiet(1)}return}}
       if(T>q.home)return;
-      if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination)}
+      if(!wake())return;
       if(ac.state!=='running'){ac.resume();return}/* le navigateur attend un geste : on n'écrit rien tant que l'horloge du son est arrêtée */
-      const g=ac.createGain(),v=window.CySound&&CySound.volume?CySound.volume():0;g.gain.value=.6*(v?Math.max(.3,Math.min(1.5,v/5)):1);g.connect(comp);run={q,T,g,end:false};quiet(.25);compose(ac,g,ac.currentTime-T,q)},
+      const g=bus();run={q,T,g,end:false};quiet(.25);compose(ac,g,ac.currentTime-T,q)},
     state:()=>run?'on':'off',
-    dispose(){cut();const a=ac;ac=null;a&&setTimeout(()=>a.close(),800)}
+    dispose(){cut();if(dark&&ac)fade(dark,.09);quiet(1);dark=null;const a=ac;ac=null;a&&setTimeout(()=>a.close(),800)}
   };
 }

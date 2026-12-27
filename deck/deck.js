@@ -346,7 +346,7 @@ async function run(start,reveal){
   const LAB={glow:['Couleur du halo','Glow colour'],lamp:['Lampe de la pièce','Room lamp'],fan:['Ventilateur','Fan'],power:['Ne pas toucher','Do not touch']};
   let tellT=0;function tell(s){hint.textContent=s;hint.classList.remove('gone');clearTimeout(tellT);tellT=setTimeout(()=>hint.classList.add('gone'),2600)}
   const waits=[];function later(ms,f){waits.push(setTimeout(()=>dead||f(),still?0:ms))}
-  function boot(){['temp','clock','term','matrix','main','left','right','contact'].forEach((k,i)=>later([150,300,520,640,900,1350,1650,1900][i],()=>{if(power){S[k].goal=1;fx('tick')}}))}
+  function boot(mute){['temp','clock','term','matrix','main','left','right','contact'].forEach((k,i)=>later([150,300,520,640,900,1350,1650,1900][i],()=>{if(power){S[k].goal=1;mute||fx('tick')}}))}
   off.push(()=>waits.forEach(clearTimeout));
   /* fumée : préparée dans le noir, lâchée quand la lumière revient */
   let pF=null,puff=-1,tF=null;
@@ -360,9 +360,9 @@ async function run(start,reveal){
   const wait=ms=>new Promise(r=>later(ms,r));
   async function morph(g,say){
     if(morphing||g===ghost){if(say&&!morphing)tell(say);return}morphing=true;if(place!=='deck'){go('deck');await wait(1300)}
-    waits.forEach(clearTimeout);power=false;lamp=0;for(const k in S)S[k].goal=0;fx('press');if(g&&!still&&!pF)try{brew()}catch(e){console.warn(e)}await wait(1300);
+    waits.forEach(clearTimeout);power=false;lamp=0;for(const k in S)S[k].goal=0;fx('press');if(!still&&Z.swap)Z.swap(false,g);if(g&&!still&&!pF)try{brew()}catch(e){console.warn(e)}await wait(1300);
     try{const n=await edition(g);if(dead)return;ed=n;ghost=g;puff=-1;hue=g?2:0;haloC.fill(0);localStorage.setItem('ych_deck',g?'ghost':'classic')}catch(e){console.warn(e)}
-    await wait(500);if(dead)return;power=true;if(g&&pF&&!still)puff=last;await wait(700);boot();await wait(1500);lamp=1;morphing=false;paintBar();tell(say||(ghost?T('Édition ghost','Ghost edition'):T('Édition d’origine','Original edition')))}
+    await wait(500);if(dead)return;power=true;if(g&&pF&&!still)puff=last;if(!still&&Z.swap)Z.swap(true,ghost);await wait(700);boot(!still&&Z.swap);await wait(1500);lamp=1;morphing=false;paintBar();tell(say||(ghost?T('Édition ghost','Ghost edition'):T('Édition d’origine','Original edition')))}
   /* ---------- pointage ---------- */
   function hit(x,y){const[o,d]=ray(x,y);let best=null,bt=1e9;
     for(const h of m.hot){const c=sub(h.c,o),t=dot(c,d),k=Math.sqrt(Math.max(0,dot(c,c)-t*t));if(k<h.r&&t-h.r<bt){bt=t-h.r*1.2;best={hot:h.id}}}
