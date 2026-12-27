@@ -5,8 +5,9 @@ const wanted=()=>!!mus.wanted&&mus.wanted();
 const TO='https://formsubmit.co/adb8f75388854b30096141c85ba26edc',MAX=5*1024*1024;
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e};
 
-export function guest({root,T,fx,back}){
-  const add=el('button','dk-add'),tag=el('div','dk-name');add.type='button';tag.hidden=true;root.append(add,tag);
+export function guest({root,T,fx,back,items=[]}){
+  const add=el('button','dk-add'),tag=el('div','dk-name');add.type='button';tag.hidden=true;
+  const ask=el('button','dk-ask','?');ask.type='button';root.append(ask,add,tag);
   let form=null,card=null,soon=0,cur=null,formLang='';
 
   function dialog(title){
@@ -45,6 +46,22 @@ export function guest({root,T,fx,back}){
     return d;
   }
 
+  /* « ? » : le concept, en quelques lignes. Rien ne s'ouvre tout seul ; le bouton fait signe une fois, à la première visite. */
+  let about=null,aboutLang='';
+  function explain(){
+    const[d,b]=dialog('~/desk/readme.md'),p=(h,s)=>b.append(el('h3','',h),el('p','',s)),who=new Set(items.map(i=>i.by)).size,n=items.length,touch=matchMedia('(pointer:coarse)').matches;d.classList.add('dk-about');
+    b.append(el('h2','',T('Bienvenue sur mon bureau','Welcome to my desk')));
+    b.append(el('p','',T('C’est aussi mon portfolio : l’ordinateur au centre montre mes vrais projets, mes compétences et mon parcours.','It’s also my portfolio: the computer in the middle shows my real projects, skills and background.')));
+    p(T('Et tout ce qu’il y a autour ?','And everything around it?'),T('Des visiteurs l’ont laissé. Chaque création est partie d’une idée envoyée depuis ce site, que j’ajoute une fois approuvée. Cliquez dessus, avec le son.','Visitors left it. Each piece started as an idea sent through this site, which I then add once it gets approved. Click any of them, with the sound on.'));
+    p(T('À votre tour','Your turn'),T('Un objet, un autocollant, une affiche… Si votre idée est approuvée, elle rejoint le bureau avec votre nom.','An object, a sticker, a poster… If your idea is approved, it joins the desk with your name on it.'));
+    const go=el('button','cy-btn main dk-send',T('+ Laisser quelque chose','+ Leave something'));go.type='button';go.onclick=()=>{d.close();add.onclick()};b.append(go);
+    if(n)b.append(el('p','dk-count',T(`${n} créations laissées par ${who} visiteurs jusqu’ici`,`${n} pieces left by ${who} visitors so far`)));
+    b.append(el('p','dk-keys',touch?T('Glissez pour regarder autour · touchez un écran ou un objet','Drag to look around · tap a screen or an object'):T('Glissez pour regarder autour · cliquez sur un écran ou un objet · Échap pour revenir','Drag to look around · click a screen or an object · Esc to go back')));
+    return d}
+  const seen=()=>{ask.classList.remove('new');try{localStorage.setItem('ych_desk_seen','1')}catch(e){}};
+  ask.onclick=()=>{const l=T('fr','en');if(about&&aboutLang!==l){about.remove();about=null}if(!about){about=explain();aboutLang=l}seen();about.showModal();about.scrollTop=0;fx('open')};
+  try{if(!localStorage.getItem('ych_desk_seen')){ask.classList.add('new');ask.addEventListener('animationend',seen)}}catch(e){}
+
   const date=s=>{if(!s)return'';const[d,h]=s.split(' ');return new Date(d+'T12:00:00').toLocaleDateString(T('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'})+(h?T(' à ',' at ')+h:'')};
   /* Une fiche par objet, faite une seule fois et gardée : son lecteur reste prêt d'une visite à l'autre. */
   const cards=new Map();let last=null;
@@ -78,12 +95,12 @@ export function guest({root,T,fx,back}){
   const settled=ms=>Promise.race([warming,new Promise(r=>setTimeout(r,ms))]);
 
   const side=v=>{if(card){card.up=v;card.write()}};
-  const paint=()=>{add.textContent=T('+ Laisser quelque chose','+ Leave something');cards.forEach(c=>c.write())};paint();
+  const paint=()=>{add.textContent=T('+ Laisser quelque chose','+ Leave something');ask.setAttribute('aria-label',T('À propos de ce bureau','About this desk'));cards.forEach(c=>c.write())};paint();
   add.onclick=()=>{const l=T('fr','en');if(form&&formLang!==l){form.remove();form=null}if(!form){form=build();formLang=l}form.showModal();fx('open')};
   return{
     paint,open,side,prepare,warm,busy:()=>!!warming,settled,song:()=>last&&last.tune,loading:()=>!!card&&!!card.tune&&card.tune.loading(),
     hover(it){if(it===cur)return;cur=it;tag.hidden=!it;clearTimeout(soon);if(it){/* la souris s'attarde : on prépare le lecteur, sans rien jouer */if(it.song)soon=setTimeout(()=>{const s=get(it).tune;s&&s.prime()},140);tag.textContent='';tag.appendChild(el('b','',it.short||it.name));fx('tick')}},
     tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);const w=tag.firstChild.offsetWidth/2+8;/* l'étiquette ne sort jamais de l'écran */tag.style.transform=`translate(${Math.max(w,Math.min(root.clientWidth-w,x)).toFixed(1)}px,${y.toFixed(1)}px)`},
-    dispose(){back=()=>{};clearTimeout(soon);form&&form.remove();cards.forEach(c=>{c.tune&&c.tune.drop();c.d.remove()});cards.clear()}
+    dispose(){back=()=>{};clearTimeout(soon);form&&form.remove();about&&about.remove();cards.forEach(c=>{c.tune&&c.tune.drop();c.d.remove()});cards.clear()}
   };
 }

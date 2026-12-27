@@ -198,7 +198,7 @@ async function run(start,reveal){
   if(!gl||!gl.getExtension('EXT_color_buffer_float')){close();throw Error('webgl')}
   try{
   /* les fiches d'abord : leurs lecteurs se chargent pendant que le bureau se construit */
-  const G=guest({root,T,fx,back:()=>{if(!dead&&place.startsWith('@'))go('deck')}});off.push(G.dispose);const Z=sfx();off.push(Z.dispose);G.warm&&G.warm(ITEMS);
+  const G=guest({root,T,fx,items:ITEMS,back:()=>{if(!dead&&place.startsWith('@'))go('deck')}});off.push(G.dispose);const Z=sfx();off.push(Z.dispose);G.warm&&G.warm(ITEMS);
   await step(.1,T('assemblage du châssis','assembling the chassis'));
   let m=build(ghost);if(m.magic===undefined)await resync('magic');
   await step(.4,T('câblage','wiring'));
