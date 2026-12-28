@@ -29,13 +29,15 @@ export function build(ghost){
     f();T=st.pop()};
   /* étiquettes : dessinées dans une seule grande image au chargement */
   const decal=(w,h,draw)=>{const r=[0,0,w,h];decals.push({r,draw});return r};
+  /* affiches : leur propre image, côte à côte sur 2048 de large ; repérées par x + 2 dans les coordonnées */
+  const sheets=[];const sheet=(w,h,img)=>{const r=[0,0,w,h];r.wall=1;sheets.push({r,img});return r};
   /* tout est fait de carreaux f(u,v) : chacun reçoit son rectangle dans la carte de lumière */
   function patch(f,nu,nv,o){
     const m=T,g=(u,v)=>apply(m,f(u,v)),dens=o.d===undefined?5:o.d;
     let lu=0,lv=0;for(let i=0;i<8;i++){const a=g(i/8,.5),b=g((i+1)/8,.5),c=g(.5,i/8),d=g(.5,(i+1)/8);lu+=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);lv+=Math.hypot(c[0]-d[0],c[1]-d[1],c[2]-d[2])}
     const alb=(o.c||[.03,.03,.03]),base=P.length/3,ci=charts.length,clear=ghost&&o.g||o.fl,gem=o.k<-6,X=o.fl>1?MG:clear?J:gem?GF:o.lod?F:I;/* fl:2 ruban de lumière, fl:3 étincelles (la normale porte la place dans le ruban, ou le coin et la taille) */
     const back=o.dec&&!o.solid?.019:0;/* une étiquette prend la lumière de la surface qui la porte */
-    charts.push({g:back?(u,v)=>{const q=g(u,v);return[q[0]-q[3]*back,q[1]-q[4]*back,q[2]-q[5]*back,q[3],q[4],q[5]]}:g,tu:Math.max(2,Math.min(700,Math.ceil(lu*dens)+1)),tv:Math.max(2,Math.min(700,Math.ceil(lv*dens)+1))});
+    charts.push({g:back?(u,v)=>{const q=g(u,v);return[q[0]-q[3]*back,q[1]-q[4]*back,q[2]-q[5]*back,q[3],q[4],q[5]]}:o.lit?/* pièce qui tourne : sa lumière est prise ailleurs que sur elle-même */(u,v)=>apply(m,o.lit(f(u,v))):g,tu:Math.max(2,Math.min(700,Math.ceil(lu*dens)+1)),tv:Math.max(2,Math.min(700,Math.ceil(lv*dens)+1))});
     for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv,q=g(u,v);if(o.fl>1)q.splice(3,3,...f(u,v).slice(3));
       P.push(q[0],q[1],q[2]);N.push(q[3],q[4],q[5]);UV.push(u,v);VC.push(ci);C.push(...(o.col?o.col(u,v):alb));
       M.push(o.r===undefined?.5:o.r,o.m||0,typeof o.e==='function'?o.e(u,v):o.e||0,o.fl?[0,-6,-6.4,-6.8][+o.fl]:clear?(o.dec&&!o.solid?-5:-4):o.k===undefined?-1:o.k);
@@ -291,12 +293,13 @@ export function build(ghost){
     patch((u,v)=>{const a=u*Math.PI*2+Math.PI/* couture au dos */,t=v*n,R=Math.max(0,c(t,0)),y=c(t,1),dr=c(t+.02,0)-c(t-.02,0),dy=c(t+.02,1)-c(t-.02,1),q=norm([Math.sin(a)*dy,-dr,Math.cos(a)*dy]);return[Math.sin(a)*R,y,Math.cos(a)*R,...q]},o.n||32,o.seg||n*6,{d:2.5,...o})};
   /* pièce mobile d'un objet : ses points et son centre, sans rien changer à la forme */
   const mark=(n,f)=>{const v=P.length;f();const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=v;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i])}vr[n]=[v/3,P.length/3,...lo.map((a,i)=>(a+hi[i])/2)]};
-  const kit={mark,at,box,cyl,tube,quad,patch,lathe,label,decal,text,hex,norm,DISP,MONO,ghost,magic:1,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
+  const kit={mark,at,box,cyl,tube,quad,patch,lathe,label,decal,sheet,text,hex,norm,DISP,MONO,ghost,magic:1,mat:{shell,dark,rub,steel,gun,brass,orange,pcb,chip,white}};
   const part={},vr={};for(const it of ITEMS){const a=[Lo.length,F.length],v0=P.length/3;at(...it.at,()=>it.make(kit),0,it.rot||0);part[it.id]=[...a,Lo.length,F.length];vr[it.id]=[v0,P.length/3]/* ses points, pour pouvoir le soulever */}
   /* rangement des étiquettes, de la plus haute à la plus basse */
-  let AH=0;/* hauteur de l'image : selon ce qu'il y a à ranger */
+  let AH=0,PH=1;/* hauteur de l'image : selon ce qu'il y a à ranger */
   {/* chacune à l'endroit le plus haut où elle tient, par colonnes de 4 px */const n=ATLAS/4-1,sk=new Int32Array(n).fill(4);for(const d of[...decals].sort((a,b)=>b.r[3]-a.r[3])){const r=d.r,w=Math.ceil((r[2]+4)/4);let bx=0,by=1e9;for(let x=0;x+w<=n;x++){if(x&&sk[x]===sk[x-1])continue;let y=0;for(let i=x;i<x+w&&y<by;i++)y=Math.max(y,sk[i]);if(y<by){by=y;bx=x}}r[0]=4+bx*4;r[1]=by;sk.fill(by+r[3]+4,bx,bx+w);AH=Math.max(AH,by+r[3]+4)}if(AH>4096)throw Error('atlas')
-    DR.forEach((r,i)=>{if(r){D[i*2]=(r[0]+D[i*2]*r[2])/ATLAS;D[i*2+1]=(r[1]+D[i*2+1]*r[3])/AH}else D[i*2]=D[i*2+1]=-1})}
+    {let x=0,y=0,q=0;for(const{r}of sheets){if(x+r[2]>2048){x=0;y+=q;q=0}r[0]=x;r[1]=y;x+=r[2];q=Math.max(q,r[3]);PH=Math.max(PH,y+q)}}
+    DR.forEach((r,i)=>{if(r&&r.wall){D[i*2]=2+(r[0]+D[i*2]*r[2])/2048;D[i*2+1]=(r[1]+D[i*2+1]*r[3])/PH}else if(r){D[i*2]=(r[0]+D[i*2]*r[2])/ATLAS;D[i*2+1]=(r[1]+D[i*2+1]*r[3])/AH}else D[i*2]=D[i*2+1]=-1})}
   /* ---------- carte de lumière : rangement des rectangles ---------- */
   const LM=1360/* trois côte à côte doivent tenir dans 4096 */,ord=charts.map((c,i)=>i).sort((a,b)=>charts[b].tv-charts[a].tv||charts[b].tu-charts[a].tu);
   /* étagères, avec réemploi de la place restante */
@@ -307,7 +310,7 @@ export function build(ghost){
   for(let i=0;i<VC.length;i++){const c=charts[VC[i]];L[i*2]=(c.x+.5+UV[i*2]*(c.tu-1))/LM;L[i*2+1]=(c.y+.5+UV[i*2+1]*(c.tv-1))/LM}
   /* empreinte de la mise en page des lumières : une forme et une lumière d'âges différents ne se mélangent jamais */
   let sig=2166136261;const mixIn=v=>{sig=Math.imul(sig^v,16777619)>>>0};for(const c of charts){mixIn(c.x);mixIn(c.y);mixIn(c.tu);mixIn(c.tv)}for(const ch of JSON.stringify(ITEMS.map(i=>[i.id,i.at,i.rot])))mixIn(ch.charCodeAt(0));sig=sig.toString(36);
-  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J,GL,GF,MG].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,clear:J.length,part,vr,gem:[GL.length,GF.length],magic:MG.length,charts,decals,screens,hot,tris,keyAt,zero,LM,used:top,
+  return{sig,AH,P:new Float32Array(P),N:new Float32Array(N),D:new Float32Array(D),C:new Float32Array(C),M:new Float32Array(M),L,I:new Uint32Array([I,Lo,F,J,GL,GF,MG].flat()),solid:I.length+Lo.length,base:I.length,fine:F.length,clear:J.length,part,vr,gem:[GL.length,GF.length],magic:MG.length,charts,decals,sheets,PH,screens,hot,tris,keyAt,zero,LM,used:top,
     /* sources : centre, demi-axes ; partagées avec le calcul hors ligne et les reflets */
     lamps:[{c:[-38,66,44],x:[22,0,14],y:[-5.4,14.5,8.5],p:1},{c:[62,48,-34],x:[7,0,13],y:[-6,15,3],p:.8}]};
 }

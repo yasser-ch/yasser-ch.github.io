@@ -80,7 +80,24 @@ function promote(it,T,vr){
   const g=flash+glow,m=[0,3.6,-.9];
   return{...OLD,sun:[it.at[0]+m[2]*s,it.at[1]+m[1]+1.75,it.at[2]+m[2]*c],k:2.3*g+.12,c:[1,.68,.34],f:mix(1,.72,Math.min(1,g*1.4)),t:[1,.93,.84],dusk:.72,flare:flash,hero:[w,flash],pos:[S[0][0]+dx,0,S[0][1]+dz,1-.75*hop/.62],trail:[0,c,s],parts}}
 const crowned=(it,T,vr)=>({...promote(it,14,vr),parts:[],hero:[1,.05],pos:[WAY[0][0],0,WAY[0][1],1],k:.4});
-export const SHOWS={hero:{k:7,n:64,box:[3.6,1.75,0],day:promote,still:crowned,cues:{play:'pawn',loop:HL,home:HL-.5,hops:HOPS,hop:HOP,wake:TURN-.3,peak:TURN+1,fall:FALL,back:[0,1,2,3].map(i=>FALL+1.6+i*.75),step:.55}},ring:{k:6,n:46,box:[3.1*.68,4.8*.68,0],day:ringed,still:lit},totem:{k:5,n:175,box:FREE,day:totem,cues:{hit:HIT,dark:HIT+1.9,leave:LEAVE,boom:BOOM,back:BACK,home:HOME}/* pour les bruitages */},day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
+/* Conquest of Aldemere : le d20 roule en l'air et s'arrête sur un vrai tirage au hasard ; un 20 naturel embrase le titre, un 1 l'éteint presque */
+import {DIE} from './guests/aldemere.js';
+const LAND=3.1,CUE={play:'die',land:LAND,home:LAND+3,n:20};let from=20,spun=[1,0,0];
+const pick=()=>{from=CUE.n;CUE.n=1+Math.floor(Math.random()*20);const a=Math.random()*6.283;spun=[Math.cos(a)*.8,.6,Math.sin(a)*.8]};
+const m4=r=>[r[0][0],r[1][0],r[2][0],0,r[0][1],r[1][1],r[2][1],0,r[0][2],r[1][2],r[2][2],0,0,0,0,1],
+  spin=([x,y,z],a)=>{const l=Math.hypot(x,y,z)||1,c=Math.cos(a),s=Math.sin(a),k=1-c;x/=l;y/=l;z/=l;return[[c+x*x*k,x*y*k-z*s,x*z*k+y*s],[x*y*k+z*s,c+y*y*k,y*z*k-x*s],[x*z*k-y*s,y*z*k+x*s,c+z*z*k]]},
+  /* de la face a à la face b : l'axe et l'angle qui les séparent */
+  gap=(a,b)=>{const A=DIE.front(a),B=DIE.front(b),d=[0,1,2].map(i=>[0,1,2].map(j=>A[i][0]*B[j][0]+A[i][1]*B[j][1]+A[i][2]*B[j][2])),w=Math.acos(Math.max(-1,Math.min(1,(d[0][0]+d[1][1]+d[2][2]-1)/2)));
+    if(w<.01)return[[0,1,0],0];if(w>3.12){const i=[0,1,2].reduce((p,q)=>d[q][q]>d[p][p]?q:p,0);return[[0,1,2].map(j=>d[j][i]+(i===j?1:0)),w]}return[[d[2][1]-d[1][2],d[0][2]-d[2][0],d[1][0]-d[0][1]],w]};
+function roll(it,T,vr){
+  T=Math.max(0,T);const x=clamp(T/LAND),e=1-Math.pow(1-Math.pow(x,1.35),2.6),b=T-LAND,n=CUE.n,c=Math.cos(it.rot),s=Math.sin(it.rot),C=DIE.c,o=[it.at[0]+C[0]*c+C[2]*s,it.at[1]+C[1],it.at[2]-C[0]*s+C[2]*c],parts=[],[ax,w]=gap(from,n),
+    y=1.1*Math.sin(Math.PI*Math.pow(x,.8))-(b>0?.3*Math.exp(-b*3.4)*Math.cos(b*9)*clamp(b*9):0)+.16*Math.sin(b*1.1)*ss(clamp(b/2)),hit=b>0?Math.exp(-b*1.15)*clamp(b*12):0,win=n===20?hit:0,low=n===1&&b>0?ss(clamp(b/.5))*(1-ss(clamp((b-2.2)/1.6))):0;
+  if(vr&&vr['aldemere.die']){const v=vr['aldemere.die'];parts.push([v[0],v[1],0,0],all(tr(o[0],o[1]+y,o[2]),ry(it.rot),m4(spin(spun,e*Math.PI*8)),m4(spin([.3,1,.2],e*Math.PI*4)),m4(spin(ax,w*(1-e))),m4(DIE.front(n)),ry(-it.rot),tr(-o[0],-o[1],-o[2])),[0,0,0,0],tr(0,0,0))}
+  return{...OLD,sun:[o[0]+2*s,o[1]+y-2.4,o[2]+5.6*c],k:(.5+.5*hit+3.2*win)*(1-.85*low),c:n===1&&b>0?[1,.2,.1]:[1,.7,.34],f:mix(1,.35,low),t:[1,mix(.93,.7,low),mix(.82,.6,low)],flare:(.1+.35*hit+1.5*win)*(1-low),
+    life:[...(vr&&vr[it.id]||[0,0]).slice(0,2),(1+.25*hit+2*win)*(1-.8*low)],parts}}
+/* mouvements réduits : le résultat, sans le vol */
+const rolled=(it,T,vr)=>({...roll(it,LAND+9,vr),flare:0});
+export const SHOWS={die:{k:6,n:46,box:[4.6,14,0],day:roll,still:rolled,cues:CUE,pick,land:LAND},hero:{k:7,n:64,box:[3.6,1.75,0],day:promote,still:crowned,cues:{play:'pawn',loop:HL,home:HL-.5,hops:HOPS,hop:HOP,wake:TURN-.3,peak:TURN+1,fall:FALL,back:[0,1,2,3].map(i=>FALL+1.6+i*.75),step:.55}},ring:{k:6,n:46,box:[3.1*.68,4.8*.68,0],day:ringed,still:lit},totem:{k:5,n:175,box:FREE,day:totem,cues:{hit:HIT,dark:HIT+1.9,leave:LEAVE,boom:BOOM,back:BACK,home:HOME}/* pour les bruitages */},day:{k:2,n:1,box:[2.4,.4,0],day},spell:{k:3,n:90,box:[4.6,.25,0],day:spell},steam:{k:4,n:12,box:[1.45,5.8,0],day:served},confetti:{k:0,n:230,box:[12,21,9]},snow:{k:1,n:560,box:[15,20,11]}};
 export const PVS=`#version 300 es
 uniform mat4 VP;uniform float age,flip,amt,kind,flare;uniform vec3 at,box;uniform vec4 spc,spl,sun;uniform vec3 sunc,tone,trail;out vec3 c;out vec2 U;flat out float A;
 float h(float n){return fract(sin(n*91.345+2.17)*47453.5453);}

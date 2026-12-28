@@ -71,10 +71,12 @@ export function guest({root,T,fx,back,items=[]}){
     const[d,b]=dialog('~/desk/'+it.id),c={it,d,tune:null,turn:null,up:0,quiet:0},dl=el('dl','dk-meta'),keys=[el('dt'),el('dt'),el('dt')],vals=[el('dd','',it.by),el('dd'),el('dd')];cards.set(it.id,c);
     d.classList.add('dk-side');keys.forEach((k,i)=>dl.append(k,vals[i]));const h2=el('h2'),txt=el('p');b.append(h2,txt,dl);if(it.own){keys[1].remove();vals[1].remove()}
     const flip=it.top?el('button','cy-btn dk-flip'):null;if(flip){flip.type='button';flip.onclick=()=>c.turn&&c.turn();b.append(flip)}
+    /* un dé à lancer, et ce qu'il a donné */const dice=it.roll?el('button','cy-btn dk-flip'):null,got=dice?el('p','dk-got'):null;if(dice){dice.type='button';got.setAttribute('aria-live','polite');dice.onclick=()=>{if(c.roll&&c.roll()){c.n=0;c.write()}};b.append(got,dice)}
+    /* lien vers le site de la pièce */const lk=it.link?el('a','cy-btn dk-flip'):null;if(lk){lk.href=it.link[0];lk.target='_blank';lk.rel='noopener';b.append(lk)}
     if(it.song&&mus.wanted){c.tune=mus.song(it.song);b.append(c.tune.box)}
     /* bruitages : un interrupteur, le même choix que pour les chansons */
     const snd=it.fx&&mus.wanted&&!matchMedia('(prefers-reduced-motion:reduce)').matches?el('button','dk-now dk-snd'):null;if(snd){snd.type='button';snd.onclick=()=>{try{localStorage.setItem('ych_song',wanted()?'0':'1')}catch(e){}c.write()};b.append(snd)}
-    c.write=()=>{if(snd){snd.textContent='♪ '+(wanted()?T('Effets sonores : activés','Sound effects: on'):T('Effets sonores : coupés','Sound effects: off'));snd.setAttribute('aria-pressed',wanted())}h2.textContent=say(it.name);txt.textContent=say(it.desc);keys[0].textContent=it.own?T('Maître des lieux','Desk owner'):T('Proposé par','Submitted by');keys[1].textContent=T('Envoyé le','Sent on');keys[2].textContent=T('Ajouté le','Added on');vals[1].textContent=date(it.submitted);vals[2].textContent=date(it.approved);
+    c.write=()=>{if(dice){dice.textContent=T('Lancer le dé','Roll the die');dice.setAttribute('aria-disabled',!c.n);got.textContent=!c.n?T('Le dé roule…','The die is rolling…'):c.n===20?T('20 naturel !','Natural 20!'):c.n===1?T('1 naturel. Aïe.','Natural 1. Ouch.'):T('Vous avez fait ','You rolled ')+(T(0,1)&&/^(8|11|18)$/.test(c.n)?'an ':T('','a '))+c.n+'.'}if(lk)lk.textContent=say(it.link[1]);if(snd){snd.textContent='♪ '+(wanted()?T('Effets sonores : activés','Sound effects: on'):T('Effets sonores : coupés','Sound effects: off'));snd.setAttribute('aria-pressed',wanted())}h2.textContent=say(it.name);txt.textContent=say(it.desc);keys[0].textContent=it.own?T('Maître des lieux','Desk owner'):T('Proposé par','Submitted by');keys[1].textContent=T('Envoyé le','Sent on');keys[2].textContent=T('Ajouté le','Added on');vals[1].textContent=date(it.submitted);vals[2].textContent=date(it.approved);
       d.querySelector('.cy-dbar button').setAttribute('aria-label',T('Fermer','Close'));if(flip)flip.textContent=c.up?T('Voir la montagne, de face','See the mountain, from the front'):T('Voir la fleur, de dessus','See the flower, from above')};c.write();
     d.addEventListener('close',()=>{if(c.quiet){c.quiet--;return}if(card===c)card=null;
       /* avec une chanson, la fiche s'efface en même temps que le son au lieu de disparaître d'un coup */
@@ -87,7 +89,7 @@ export function guest({root,T,fx,back,items=[]}){
   function away(){const c=card;card=null;if(c){c.tune&&c.tune.stop();rest(c)}}
   /* objet à chanson : la fiche apparaît pendant que la caméra avance, la musique monte avec elle */
   function prepare(it){if(!it)return away();if(it.song&&!(card&&card.it===it))show(get(it),true)}
-  function open(it,go){const c=get(it);c.turn=go;if(card!==c){show(c);fx('open')}}
+  function open(it,go,roll){const c=get(it);c.turn=go;c.roll=roll;if(it.roll&&card!==c)c.n=0;if(card!==c){show(c);fx('open')}}
   /* les lecteurs se chargent ensemble pendant l'écran de chargement ; rien ne joue. Son coupé ou données économisées : on attend le survol. */
   let warming=null;
   function warm(items){const n=navigator.connection;if(!wanted()||n&&n.saveData)return;const l=items.filter(i=>i.song).map(i=>get(i).tune),late=new Promise(r=>setTimeout(r,12000));if(!l.length)return;
@@ -99,9 +101,9 @@ export function guest({root,T,fx,back,items=[]}){
   const paint=()=>{add.textContent=T('+ Laisser quelque chose','+ Leave something');ask.setAttribute('aria-label',T('À propos de ce bureau','About this desk'));cards.forEach(c=>c.write())};paint();
   add.onclick=()=>{const l=T('fr','en');if(form&&formLang!==l){form.remove();form=null}if(!form){form=build();formLang=l}form.showModal();fx('open')};
   return{
-    paint,open,side,prepare,warm,busy:()=>!!warming,settled,song:()=>last&&last.tune,loading:()=>!!card&&!!card.tune&&card.tune.loading(),
+    paint,open,side,rolled(it,n){const c=get(it);c.n=n;c.write()},prepare,warm,busy:()=>!!warming,settled,song:()=>last&&last.tune,loading:()=>!!card&&!!card.tune&&card.tune.loading(),
     hover(it){if(it===cur)return;cur=it;tag.hidden=!it;clearTimeout(soon);if(it){/* la souris s'attarde : on prépare le lecteur, sans rien jouer */if(it.song)soon=setTimeout(()=>{const s=get(it).tune;s&&s.prime()},140);tag.textContent='';tag.appendChild(el('b','',say(it.short||it.name)));fx('tick')}},
-    tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+cur.h+.8,cur.at[2]]);const w=tag.firstChild.offsetWidth/2+8;/* l'étiquette ne sort jamais de l'écran */tag.style.transform=`translate(${Math.max(w,Math.min(root.clientWidth-w,x)).toFixed(1)}px,${y.toFixed(1)}px)`},
+    tick(project){if(!cur)return;const[x,y]=project([cur.at[0],cur.at[1]+(cur.wall?3:cur.h+.8),cur.at[2]]);const w=tag.firstChild.offsetWidth/2+8;/* l'étiquette ne sort jamais de l'écran */tag.style.transform=`translate(${Math.max(w,Math.min(root.clientWidth-w,x)).toFixed(1)}px,${(x>root.clientWidth-200?Math.max(92,y):y).toFixed(1)}px)`},
     dispose(){back=()=>{};clearTimeout(soon);form&&form.remove();about&&about.remove();cards.forEach(c=>{c.tune&&c.tune.drop();c.d.remove()});cards.clear()}
   };
 }

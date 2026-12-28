@@ -70,6 +70,14 @@ export function rise(ac,out,z,ghost){
 /* écrit toute la scène d'avance */
 export function compose(ac,out,z,q){
   const{tone,hiss,clank}=kit(ac,out,z);
+  /* Conquest of Aldemere : le dé roule, ralentit, se pose ; un accord, une fanfare pour un 20, un soupir pour un 1 */
+  if(q.play==='die'){
+    const L=q.land,N=21,tk=(T,v,p,i)=>{const f=900+700*rnd(i+3);hiss(T,.04,.34*v,{att:.001,f:f*2.4,f2:f,type:'bandpass',Q:1.3,pan:p,rev:.25});tone(T,f,f*.93,.05,.13*v,'triangle',{att:.001,pan:p,rev:.3});tone(T,230+90*rnd(i),150,.05,.22*v,'sine',{att:.001,pan:p,rev:.1})};
+    hiss(.02,L*.9,.13,{att:.3,f:1500,f2:280,type:'bandpass',Q:1,rev:.35});for(let i=0;i<N;i++){const k=i/N;tk(.1+(L-.3)*(1-Math.pow(1-k,.62)),.55+.4*rnd(i+20),Math.sin(i*2.1)*.45,i)}
+    tone(L,150,52,.4,.7,'sine',{att:.002,rev:.15});tk(L,1.5,0,40);tk(L+.13,.7,.1,41);tk(L+.22,.35,-.1,42);
+    if(q.n===20){hiss(L+.05,1.6,.16,{att:.03,f:6000,f2:500,rev:.7});[0,3,5,7,8,10].forEach((n,i)=>{const f=note(n),p=(i-2.5)*.24;for(const d of[.9965,1.0035])tone(L+.08,f*d,f*d,3-.15*i,.044-.0036*i,'sawtooth',{att:.06,hold:.9,f:700+180*i,f2:300+60*i,rev:.7,pan:d<1?p:-p})});for(let i=0;i<20;i++)tone(L+.15+2.4*Math.pow(rnd(i),1.3),note(15+(rnd(i+50)*10|0)),note(15+(rnd(i+50)*10|0)),.3,.05,'sine',{rev:.8,pan:rnd(i+80)*1.6-.8})}
+    else if(q.n===1){tone(L+.15,110,41,1.6,.32,'sawtooth',{att:.03,f:420,f2:90,rev:.4});tone(L+.15,116.5,43,1.6,.16,'triangle',{att:.03,rev:.5})}
+    else[5,7+(q.n>10?1:0)].forEach((n,i)=>tone(L+.1+i*.11,note(n),note(n),1.4,.07,'triangle',{rev:.7,pan:i?.2:-.2}));return}
   /* From zero to Hero : le pion saute de pavé en pavé, chaque bond une note plus haut ; le miroir s'éveille, la reine paraît */
   if(q.play==='pawn'){
     const tap=(T,v,n,pan)=>{tone(T,215,118,.11,.5*v,'sine',{att:.002,rev:.12,pan});tone(T,1240,1190,.05,.13*v,'triangle',{att:.001,rev:.3,pan});tone(T,2310,2270,.035,.05*v,'triangle',{att:.001,rev:.3,pan});hiss(T,.045,.3*v,{att:.001,f:2100,f2:900,type:'bandpass',Q:1.1,pan,rev:.2});
