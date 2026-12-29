@@ -96,6 +96,7 @@ html.deck-on body>:not(#deck):not(dialog):not(.lb):not(.key-fly):not(.particle){
 .dk-dlg .dk-ok input{width:16px;height:16px;flex:none;margin-top:2px;accent-color:var(--green)}
 .dk-dlg .dk-send{width:100%;justify-content:center;padding:12px;margin-top:8px;background:var(--green);border-color:var(--green);color:#02160b}
 .dk-dlg .dk-send:disabled{opacity:.5;cursor:wait}
+.dk-dlg .cy-err a{color:inherit;text-decoration:underline}
 .dk-dlg .dk-trap,.dk-dlg .dk-sink{position:absolute;width:1px;height:1px;left:-9999px;border:0;opacity:0}
 /* fiche d'un objet : à côté de lui, sans masquer la scène */
 .dk-side{margin:auto max(28px,7vw) auto auto;width:min(380px,calc(100vw - 28px));background:#070d0fe6}

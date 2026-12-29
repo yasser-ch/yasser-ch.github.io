@@ -2,7 +2,13 @@
    Ici aussi : le nom de l'objet qui surgit au survol d'un objet et sa fiche. */
 import * as mus from './song.js';/* une ancienne copie de song.js encore en cache : le bureau s'ouvre, sans musique */
 const wanted=()=>!!mus.wanted&&mus.wanted();
-const TO='https://formsubmit.co/adb8f75388854b30096141c85ba26edc',MAX=5*1024*1024;
+const KEY='adb8f75388854b30096141c85ba26edc',MAX=5*1024*1024;
+/* une photo de téléphone dépasse vite 5 Mo : au-delà de 1,5 Mo elle est réduite à 2000 px avant l'envoi. Ce que le navigateur ne sait pas lire part tel quel. */
+async function light(x){
+  if(x.size<1.5e6||x.type==='image/gif')return x;
+  try{const b=await createImageBitmap(x),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);b.close();
+    const o=await new Promise(q=>c.toBlob(q,'image/jpeg',.88));return o&&o.size<x.size?new File([o],x.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):x}catch(e){return x}
+}
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e};
 
 export function guest({root,T,fx,back,items=[]}){
@@ -21,29 +27,39 @@ export function guest({root,T,fx,back,items=[]}){
     const[d,b]=dialog('~/desk/submit.sh');
     b.appendChild(el('h2','',T('Laisser quelque chose sur le bureau','Leave something on the desk')));
     b.appendChild(el('p','',T('Un objet, un autocollant, ce que vous voulez. Je vérifie chaque proposition avant de la poser sur le bureau.','An object, a sticker, anything you like. I review every submission before it goes on the desk.')));
-    const f=el('form');f.method='POST';f.action=TO;f.enctype='multipart/form-data';f.target='dkSink';
+    const f=el('form');f.method='POST';
     const hidden=(n,v)=>{const i=el('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i)};
-    hidden('_subject','Cyberdeck : nouvelle proposition');hidden('_template','table');hidden('_captcha','false');hidden('_next',new URL('sent.html',import.meta.url).href);
+    hidden('_subject','Cyberdeck : nouvelle proposition');hidden('_template','table');hidden('_captcha','false');
     const trap=el('input','dk-trap');trap.name='_honey';trap.tabIndex=-1;trap.autocomplete='off';f.appendChild(trap);
     const field=(name,label,tagName,max,extra)=>{const w=el('div','cy-f full'),l=el('label','',label),i=el(tagName||'input');i.id='dg_'+name.replace(/\W/g,'');i.name=name;l.htmlFor=i.id;if(max)i.maxLength=max;Object.assign(i,extra);w.append(l,i);f.appendChild(w);return i};
     field('nom',T('Votre nom (affiché à côté de l’objet)','Your name (shown next to the item)'),'input',40,{required:true,autocomplete:'name'});
     field('objet',T('Nom de l’objet','Item name'),'input',60,{required:true});
     field('description',T('Décrivez-le','Describe it'),'textarea',600,{required:true,rows:4});
-    const file=field('attachment',T('Image d’inspiration ou modèle exact (facultatif, 5 Mo max)','Inspiration or exact reference image (optional, 5 MB max)'),'input',0,{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif'});
+    const file=field('attachment',T('Image d’inspiration ou modèle exact (facultatif)','Inspiration or exact reference image (optional)'),'input',0,{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif'});
     const ok=el('input');ok.type='checkbox';ok.required=true;ok.name='accord';ok.value='oui';const c=el('label','dk-ok');c.append(ok,el('span','',T('J’accepte que mon nom et la description soient affichés publiquement sur ce site.','I agree that my name and description are shown publicly on this site.')));f.appendChild(c);
     const msg=el('div','cy-err');msg.setAttribute('role','status');
     const send=el('button','cy-btn main dk-send',T('Envoyer la proposition','Send submission'));send.type='submit';
     f.append(msg,send);
-    const sink=el('iframe','dk-sink');sink.name='dkSink';sink.title='';sink.setAttribute('aria-hidden','true');b.append(f,sink);
-    let busy=false,timer=0;
-    const done=good=>{if(!busy)return;busy=false;clearTimeout(timer);send.disabled=false;
-      if(good){f.reset();fx('key');msg.textContent=T('✓ Envoyé, merci ! Il apparaîtra sur le bureau après validation.','✓ Sent, thank you! It will appear on the desk once approved.')}
-      else msg.textContent=T('L’envoi n’a pas pu être confirmé. Réessayez, ou écrivez-moi par e-mail.','Sending could not be confirmed. Try again, or email me.')};
-    f.addEventListener('submit',e=>{
-      const x=file.files[0];if(x&&x.size>MAX){e.preventDefault();msg.textContent=T('Image trop lourde : 5 Mo maximum.','Image too large: 5 MB maximum.');return}
-      busy=true;send.disabled=true;msg.textContent=T('Envoi…','Sending…');timer=setTimeout(()=>done(false),45000)});
-    /* seule la page de retour, sur ce site, se laisse lire : tout le reste vaut échec */
-    sink.addEventListener('load',()=>{if(!busy)return;let ok=false;try{ok=/sent\.html/.test(sink.contentWindow.location.pathname)}catch(e){}done(ok)});
+    b.append(f);
+    let busy=false;
+    /* rien n'est perdu : le même texte, prêt à partir par e-mail */
+    const mail=()=>{const v=n=>f.elements[n].value,a=el('a','',T('l’envoyer par e-mail','send it by email'));a.href='mailto:yasserchettour02@gmail.com?subject='+encodeURIComponent('Cyberdeck : '+v('objet'))+'&body='+encodeURIComponent(v('nom')+'\n'+v('objet')+'\n\n'+v('description'));return a};
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy)return;busy=true;send.disabled=true;msg.textContent=T('Envoi…','Sending…');
+      const cut=new AbortController();let timer=0,slow=0;
+      try{
+        const data=new FormData(f),x=file.files[0];data.delete('attachment');
+        if(x){const y=await light(x);if(y.size>MAX){msg.textContent=T('Image trop lourde : 5 Mo maximum.','Image too large: 5 MB maximum.');return}data.append('attachment',y,y.name)}
+        /* le service met parfois une minute à répondre */timer=setTimeout(()=>cut.abort(),180000);slow=setTimeout(()=>{msg.textContent=T('Envoi… Cela peut prendre une à deux minutes, gardez cette page ouverte.','Sending… This can take a minute or two, please keep this page open.')},6000);
+        /* la voie « ajax » répond clairement mais perd les images : avec une image, la voie normale, qui finit sur sent.html quand tout va bien */
+        const pic=data.has('attachment');if(pic)data.append('_next',new URL('sent.html',import.meta.url).href);
+        const a=await fetch('https://formsubmit.co/'+(pic?'':'ajax/')+KEY,{method:'POST',body:data,headers:pic?{}:{Accept:'application/json'},signal:cut.signal}),j=pic?{success:a.ok&&/\/sent\.html$/.test(new URL(a.url).pathname),at:a.url}:await a.json();clearTimeout(slow);
+        if(pic&&!j.success)throw j;/* page inattendue : on ne sait pas */
+        if(String(j.success)==='true'){f.reset();fx('key');msg.textContent=T('✓ Envoyé, merci ! Il apparaîtra sur le bureau après validation.','✓ Sent, thank you! It will appear on the desk once approved.')}
+        else{console.warn('formsubmit',a.status,j);msg.textContent=T('L’envoi a été refusé. Réessayez, ou vous pouvez ','Sending was refused. Try again, or you can ');msg.append(mail(),'.')}
+      }catch(err){clearTimeout(slow);/* pas de réponse lisible : le message est peut-être déjà arrivé, on ne parle pas d'échec */
+        console.warn('formsubmit',err);msg.textContent=T('Pas de confirmation reçue, mais votre proposition est peut-être déjà arrivée : inutile de la renvoyer tout de suite. Dans le doute, vous pouvez ','No confirmation came back, but your submission may already have arrived, so no need to resend it right away. If in doubt, you can ');msg.append(mail(),'.')}
+      finally{clearTimeout(timer);clearTimeout(slow);busy=false;send.disabled=false}});
     return d;
   }
 
